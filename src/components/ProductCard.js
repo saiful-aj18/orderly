@@ -1,10 +1,198 @@
+
 'use client';
+
+import { useRef } from 'react';
+import { gsap } from 'gsap';
+import { useGSAP } from '@gsap/react';
 import { useStore } from '@/components/StoreProvider';
+
+gsap.registerPlugin(useGSAP);
 
 export default function ProductCard({ product }) {
   const { addToCart } = useStore();
-  return <article className="group overflow-hidden rounded-[1.6rem] border border-stone-200 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-stone-900/5">
-    <div className="relative aspect-[4/3] overflow-hidden bg-stone-100"><img src={product.image} alt={product.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"/><span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-stone-700">{product.category}</span></div>
-    <div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="text-lg font-extrabold tracking-tight">{product.name}</h3><span className="shrink-0 font-black text-orange-700">৳{Number(product.price).toLocaleString('en-BD')}</span></div><p className="mt-2 min-h-10 text-sm leading-6 text-stone-500">{product.description}</p><button onClick={() => addToCart(product)} disabled={product.available === false} className="mt-5 w-full rounded-xl bg-stone-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-stone-300">{product.available === false ? 'Currently unavailable' : '＋ Add to order'}</button></div>
-  </article>;
+  const cardRef = useRef(null);
+  const imageRef = useRef(null);
+  const buttonRef = useRef(null);
+
+  const unavailable = product.available === false;
+  const price = Number(product.price || 0).toLocaleString('en-BD');
+
+  useGSAP(
+    () => {
+      const card = cardRef.current;
+      const image = imageRef.current;
+      const button = buttonRef.current;
+
+      if (!card || !image) return;
+
+      const reduceMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+
+      if (reduceMotion) return;
+
+      // Keep hover effects subtle and desktop-only.
+      const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+      if (!desktop) return;
+
+      const enter = () => {
+        gsap.to(card, {
+          y: -5,
+          duration: 0.25,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+
+        gsap.to(image, {
+          scale: 1.055,
+          duration: 0.45,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      };
+
+      const leave = () => {
+        gsap.to(card, {
+          y: 0,
+          duration: 0.3,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+
+        gsap.to(image, {
+          scale: 1,
+          duration: 0.4,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      };
+
+      card.addEventListener('mouseenter', enter);
+      card.addEventListener('mouseleave', leave);
+
+      const buttonEnter = () => {
+        gsap.to(button, {
+          scale: 1.015,
+          duration: 0.18,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      };
+
+      const buttonLeave = () => {
+        gsap.to(button, {
+          scale: 1,
+          duration: 0.18,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      };
+
+      if (button && !unavailable) {
+        button.addEventListener('mouseenter', buttonEnter);
+        button.addEventListener('mouseleave', buttonLeave);
+      }
+
+      return () => {
+        card.removeEventListener('mouseenter', enter);
+        card.removeEventListener('mouseleave', leave);
+
+        if (button) {
+          button.removeEventListener('mouseenter', buttonEnter);
+          button.removeEventListener('mouseleave', buttonLeave);
+        }
+      };
+    },
+    { scope: cardRef, dependencies: [unavailable] }
+  );
+
+  function handleAddToCart() {
+    if (unavailable) return;
+
+    // Small click feedback; cart behavior remains managed by StoreProvider.
+    if (buttonRef.current) {
+      gsap.fromTo(
+        buttonRef.current,
+        { scale: 0.97 },
+        {
+          scale: 1,
+          duration: 0.2,
+          ease: 'back.out(2)',
+          overwrite: 'auto',
+        }
+      );
+    }
+
+    addToCart(product);
+  }
+
+  return (
+    <article
+      ref={cardRef}
+      className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition-shadow duration-300 hover:shadow-xl hover:shadow-stone-900/5 sm:rounded-[1.6rem]"
+    >
+      {/* Product image */}
+      <div className="relative aspect-[4/3] overflow-hidden bg-stone-100">
+        <img
+          ref={imageRef}
+          src={product.image || '/images/placeholder-food.png'}
+          alt={product.name || 'Food product'}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+
+        {product.category && (
+          <span className="absolute left-2 top-2 max-w-[calc(100%-1rem)] truncate rounded-full border border-white/60 bg-white/90 px-2.5 py-1 text-[10px] font-bold text-stone-700 shadow-sm backdrop-blur sm:left-4 sm:top-4 sm:px-3 sm:text-xs">
+            {product.category}
+          </span>
+        )}
+
+        {unavailable && (
+          <div className="absolute inset-0 flex items-center justify-center bg-stone-950/45 p-3">
+            <span className="rounded-full bg-white px-3 py-2 text-center text-xs font-bold text-stone-900 sm:text-sm">
+              Currently unavailable
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Product information */}
+      <div className="flex flex-1 flex-col p-3 sm:p-5">
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+          <h3 className="line-clamp-2 min-w-0 text-sm font-extrabold leading-snug tracking-tight text-stone-900 sm:text-lg">
+            {product.name}
+          </h3>
+
+          <span className="shrink-0 text-base font-black text-orange-700 sm:text-lg">
+            ৳{price}
+          </span>
+        </div>
+
+        <p className="mt-2 line-clamp-2 min-h-9 text-xs leading-5 text-stone-500 sm:min-h-12 sm:text-sm sm:leading-6">
+          {product.description || 'Freshly prepared and ready to enjoy.'}
+        </p>
+
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={handleAddToCart}
+          disabled={unavailable}
+          className="mt-auto flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-2.5 py-3 text-xs font-bold text-white transition-colors duration-200 hover:bg-orange-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-stone-300 sm:mt-5 sm:min-h-12 sm:gap-2 sm:px-4 sm:text-sm"
+        >
+          {unavailable ? (
+            'Unavailable'
+          ) : (
+            <>
+              <span aria-hidden="true" className="text-base leading-none">
+                +
+              </span>
+              Add to order
+            </>
+          )}
+        </button>
+      </div>
+    </article>
+  );
 }
