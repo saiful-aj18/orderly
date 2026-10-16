@@ -1,24 +1,471 @@
+
 'use client';
+
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { gsap } from 'gsap';
 import { useStore } from '@/components/StoreProvider';
 
 export default function CheckoutPage() {
-  const { cart, total, clearCart } = useStore();
-  const [form, setForm] = useState({ name: '', phone: '', address: '', notes: '' });
+  const { cart, total } = useStore();
+  const pageRef = useRef(null);
+
+  const [form, setForm] = useState({
+    name: '',
+    phone: '',
+    address: '',
+    notes: '',
+  });
+
   const [error, setError] = useState('');
-  const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const page = pageRef.current;
+
+    if (!page) return;
+
+    const reduceMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    if (reduceMotion) return;
+
+    const elements = page.querySelectorAll('[data-checkout-reveal]');
+
+    const animation = gsap.fromTo(
+      elements,
+      { opacity: 0, y: 18 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.55,
+        stagger: 0.09,
+        ease: 'power3.out',
+        clearProps: 'all',
+      }
+    );
+
+    return () => animation.kill();
+  }, []);
+
+  const update = (e) => {
+    const { name, value } = e.target;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    if (error) setError('');
+  };
+
+  const formatPrice = (value) =>
+    Number(value || 0).toLocaleString('en-BD');
+
   function sendOrder(e) {
-    e.preventDefault(); setError('');
-    if (!cart.length) return setError('Your cart is empty. Add items before checkout.');
-    const phone = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '').replace(/\D/g, '');
-    if (!phone || phone.includes('XXXXXXXXX')) return setError('Set NEXT_PUBLIC_WHATSAPP_NUMBER in .env.local to the restaurant WhatsApp number (country code included).');
-    const lines = cart.map((item) => `• ${item.name} x${item.quantity} — ৳${item.price * item.quantity}`);
-    const message = [`*New Order — ${process.env.NEXT_PUBLIC_RESTAURANT_NAME || 'Orderly Kitchen'}*`, '', '*Items:*', ...lines, '', `*Subtotal: ৳${total}*`, '', '*Customer details*', `Name: ${form.name.trim()}`, `Phone: ${form.phone.trim()}`, `Address: ${form.address.trim()}`, form.notes.trim() ? `Notes: ${form.notes.trim()}` : '', '', 'Please confirm availability and delivery charge.'].filter(Boolean).join('\n');
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
-    clearCart();
+    e.preventDefault();
+    setError('');
+
+    if (busy) return;
+
+    if (!cart.length) {
+      setError('Your cart is empty. Add items before checkout.');
+      return;
+    }
+
+    const name = form.name.trim();
+    const customerPhone = form.phone.trim();
+    const address = form.address.trim();
+    const notes = form.notes.trim();
+
+    if (name.length < 2) {
+      setError('Please enter your full name.');
+      return;
+    }
+
+    if (customerPhone.replace(/\D/g, '').length < 8) {
+      setError('Please enter a valid contact phone number.');
+      return;
+    }
+
+    if (address.length < 5) {
+      setError('Please enter your complete delivery address.');
+      return;
+    }
+
+    const whatsappNumber = (
+      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ''
+    ).replace(/\D/g, '');
+
+    if (!whatsappNumber || whatsappNumber.includes('XXXXXXXXX')) {
+      setError(
+        'Please configure NEXT_PUBLIC_WHATSAPP_NUMBER in .env.local using the restaurant WhatsApp number with country code.'
+      );
+      return;
+    }
+
+    const restaurantName =
+      process.env.NEXT_PUBLIC_RESTAURANT_NAME || 'Orderly Kitchen';
+
+    const itemLines = cart.map((item) => {
+      const quantity = Number(item.quantity || 0);
+      const price = Number(item.price || 0);
+
+      return `• ${item.name} × ${quantity} — ৳${formatPrice(
+        price * quantity
+      )}`;
+    });
+
+    const message = [
+      `*New Order — ${restaurantName}*`,
+      '',
+      '*Order items:*',
+      ...itemLines,
+      '',
+      `*Subtotal: ৳${formatPrice(total)}*`,
+      '',
+      '*Customer details*',
+      `Name: ${name}`,
+      `Phone: ${customerPhone}`,
+      `Delivery address: ${address}`,
+      notes ? `Order notes: ${notes}` : '',
+      '',
+      'Please confirm item availability and delivery charges.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const whatsappUrl =
+      `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+
+    setBusy(true);
+
+    try {
+      // Open directly during the submit gesture to reduce popup-blocking risk.
+      const whatsappWindow = window.open(
+        whatsappUrl,
+        '_blank',
+        'noopener,noreferrer'
+      );
+
+      if (!whatsappWindow) {
+        setError(
+          'WhatsApp could not be opened. Allow pop-ups for this site and try again.'
+        );
+      }
+    } catch {
+      setError('Could not open WhatsApp. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   }
-  return <main className="mx-auto min-h-[60vh] max-w-5xl px-5 py-12 md:px-8 md:py-16"><p className="text-xs font-black uppercase tracking-[.22em] text-orange-700">Almost there</p><h1 className="mt-3 text-4xl font-black tracking-[-.05em]">Checkout.</h1><p className="mt-3 max-w-xl text-sm leading-6 text-stone-500">Add your contact and delivery details. We’ll prepare a WhatsApp message with your order for confirmation.</p>
-    {!cart.length ? <div className="mt-8 rounded-2xl border border-stone-200 bg-white p-8">Your cart is empty. <Link href="/#menu" className="font-bold text-orange-700 underline">Browse menu</Link></div> : <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_320px]"><form onSubmit={sendOrder} className="space-y-5 rounded-3xl border border-stone-200 bg-white p-6 sm:p-8"><div><label className="mb-2 block text-sm font-bold" htmlFor="name">Full name *</label><input id="name" name="name" required minLength={2} value={form.name} onChange={update} className="w-full rounded-xl border border-stone-200 px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" placeholder="Your name"/></div><div><label className="mb-2 block text-sm font-bold" htmlFor="phone">Phone number *</label><input id="phone" name="phone" required type="tel" minLength={8} value={form.phone} onChange={update} className="w-full rounded-xl border border-stone-200 px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" placeholder="01XXXXXXXXX"/></div><div><label className="mb-2 block text-sm font-bold" htmlFor="address">Delivery address *</label><textarea id="address" name="address" required minLength={5} rows={3} value={form.address} onChange={update} className="w-full resize-y rounded-xl border border-stone-200 px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" placeholder="House, road, area and city"/></div><div><label className="mb-2 block text-sm font-bold" htmlFor="notes">Order notes <span className="font-normal text-stone-400">(optional)</span></label><textarea id="notes" name="notes" rows={2} value={form.notes} onChange={update} className="w-full resize-y rounded-xl border border-stone-200 px-4 py-3 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" placeholder="Less spicy, no onions..."/></div>{error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}<button type="submit" className="w-full rounded-full bg-green-600 px-5 py-4 text-sm font-extrabold text-white transition hover:bg-green-700">Send order on WhatsApp ↗</button><p className="text-xs leading-5 text-stone-400">WhatsApp opens in a new tab. Your order is not confirmed until the restaurant replies.</p></form><aside className="h-fit rounded-3xl bg-[#211a17] p-6 text-white"><h2 className="text-lg font-black">Order summary</h2><div className="mt-5 space-y-4">{cart.map((item) => <div key={item._id} className="flex justify-between gap-4 text-sm"><span className="text-stone-300">{item.name} × {item.quantity}</span><span className="shrink-0 font-bold">৳{item.price * item.quantity}</span></div>)}</div><div className="my-5 border-t border-white/15"/><div className="flex justify-between text-lg font-black"><span>Subtotal</span><span>৳{total.toLocaleString('en-BD')}</span></div><p className="mt-3 text-xs leading-5 text-stone-400">Delivery charge is confirmed by the restaurant on WhatsApp.</p><Link href="/cart" className="mt-5 inline-block text-sm font-bold text-orange-300 hover:underline">← Back to cart</Link></aside></div>}
-  </main>;
+
+  const itemCount = cart.reduce(
+    (sum, item) => sum + Number(item.quantity || 0),
+    0
+  );
+
+  return (
+    <main
+      ref={pageRef}
+      className="mx-auto min-h-[60vh] w-full max-w-6xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-16"
+    >
+      {/* Page heading */}
+      <header data-checkout-reveal className="mb-8 sm:mb-10">
+        <Link
+          href="/cart"
+          className="mb-6 inline-flex min-h-10 items-center gap-2 rounded-full border border-stone-200 bg-white px-4 text-xs font-bold text-stone-600 transition hover:border-orange-300 hover:text-orange-700 sm:text-sm"
+        >
+          <span aria-hidden="true">←</span>
+          Back to cart
+        </Link>
+
+        <p className="text-[11px] font-black uppercase tracking-[0.22em] text-orange-700 sm:text-xs">
+          Almost there
+        </p>
+
+        <h1 className="mt-2 text-4xl font-black tracking-[-0.055em] text-stone-950 sm:text-5xl">
+          Checkout<span className="text-orange-600">.</span>
+        </h1>
+
+        <p className="mt-3 max-w-xl text-sm leading-6 text-stone-500 sm:text-base">
+          Add your contact and delivery details. We’ll prepare your order
+          message so the restaurant can confirm it on WhatsApp.
+        </p>
+      </header>
+
+      {!cart.length ? (
+        <section
+          data-checkout-reveal
+          className="rounded-3xl border border-stone-200 bg-white px-5 py-12 text-center sm:px-10 sm:py-16"
+        >
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-orange-50 text-3xl">
+            <span aria-hidden="true">🛍️</span>
+          </div>
+
+          <h2 className="mt-5 text-xl font-black text-stone-950 sm:text-2xl">
+            Your cart is empty.
+          </h2>
+
+          <p className="mt-2 text-sm leading-6 text-stone-500">
+            Add something delicious from our menu to get started.
+          </p>
+
+          <Link
+            href="/#menu"
+            className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-stone-950 px-6 py-3 text-sm font-extrabold text-white transition hover:bg-orange-700"
+          >
+            Browse menu
+            <span aria-hidden="true">→</span>
+          </Link>
+        </section>
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+          {/* Customer details */}
+          <form
+            data-checkout-reveal
+            onSubmit={sendOrder}
+            className="min-w-0 space-y-5 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8"
+          >
+            <div className="mb-6 border-b border-stone-100 pb-5">
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-700 sm:text-xs">
+                Delivery information
+              </p>
+
+              <h2 className="mt-2 text-xl font-black tracking-tight text-stone-950 sm:text-2xl">
+                Where should we deliver?
+              </h2>
+
+              <p className="mt-2 text-sm leading-6 text-stone-500">
+                Make sure your phone number and address are correct.
+              </p>
+            </div>
+
+            <div>
+              <label
+                className="mb-2 block text-sm font-bold text-stone-800"
+                htmlFor="name"
+              >
+                Full name <span className="text-orange-600">*</span>
+              </label>
+
+              <input
+                id="name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                required
+                minLength={2}
+                maxLength={100}
+                value={form.name}
+                onChange={update}
+                placeholder="Enter your full name"
+                className="min-h-12 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-4 text-sm outline-none transition placeholder:text-stone-400 hover:border-stone-300 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
+              />
+            </div>
+
+            <div>
+              <label
+                className="mb-2 block text-sm font-bold text-stone-800"
+                htmlFor="phone"
+              >
+                Contact phone number{' '}
+                <span className="text-orange-600">*</span>
+              </label>
+
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                minLength={8}
+                maxLength={25}
+                value={form.phone}
+                onChange={update}
+                placeholder="01XXXXXXXXX"
+                className="min-h-12 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-4 text-sm outline-none transition placeholder:text-stone-400 hover:border-stone-300 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
+              />
+            </div>
+
+            <div>
+              <label
+                className="mb-2 block text-sm font-bold text-stone-800"
+                htmlFor="address"
+              >
+                Delivery address{' '}
+                <span className="text-orange-600">*</span>
+              </label>
+
+              <textarea
+                id="address"
+                name="address"
+                autoComplete="street-address"
+                required
+                minLength={5}
+                maxLength={500}
+                rows={3}
+                value={form.address}
+                onChange={update}
+                placeholder="House, road, area and city"
+                className="w-full resize-y rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-stone-400 hover:border-stone-300 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
+              />
+            </div>
+
+            <div>
+              <label
+                className="mb-2 block text-sm font-bold text-stone-800"
+                htmlFor="notes"
+              >
+                Order notes{' '}
+                <span className="font-normal text-stone-400">(optional)</span>
+              </label>
+
+              <textarea
+                id="notes"
+                name="notes"
+                rows={2}
+                maxLength={500}
+                value={form.notes}
+                onChange={update}
+                placeholder="Less spicy, no onions, extra sauce..."
+                className="w-full resize-y rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-stone-400 hover:border-stone-300 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
+              />
+
+              <p className="mt-1.5 text-right text-xs text-stone-400">
+                {form.notes.length}/500
+              </p>
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                aria-live="polite"
+                className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm leading-5 text-red-700"
+              >
+                <span aria-hidden="true" className="font-black">
+                  !
+                </span>
+                <p>{error}</p>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-green-600 px-5 py-4 text-sm font-extrabold text-white transition duration-200 hover:bg-green-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-500/25 active:scale-[0.99] disabled:cursor-wait disabled:opacity-70"
+            >
+              {busy ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                  />
+                  Opening WhatsApp...
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true">↗</span>
+                  Send order on WhatsApp
+                </>
+              )}
+            </button>
+
+            <p className="text-center text-xs leading-5 text-stone-400">
+              WhatsApp will open with your order details. Your order is not
+              confirmed until the restaurant replies.
+            </p>
+          </form>
+
+          {/* Order summary */}
+          <aside
+            data-checkout-reveal
+            className="h-fit rounded-3xl bg-[#211a17] p-5 text-white shadow-xl shadow-stone-950/10 sm:p-7 lg:sticky lg:top-24"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-300 sm:text-xs">
+                  Your selection
+                </p>
+
+                <h2 className="mt-2 text-xl font-black sm:text-2xl">
+                  Order summary
+                </h2>
+              </div>
+
+              <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-stone-200">
+                {itemCount} {itemCount === 1 ? 'item' : 'items'}
+              </span>
+            </div>
+
+            <div className="mt-6 max-h-72 space-y-4 overflow-y-auto pr-1">
+              {cart.map((item) => (
+                <div
+                  key={item._id}
+                  className="flex items-start justify-between gap-4 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold text-stone-100">
+                      {item.name}
+                    </p>
+
+                    <p className="mt-1 text-xs text-stone-400">
+                      Qty: {item.quantity} × ৳{formatPrice(item.price)}
+                    </p>
+                  </div>
+
+                  <span className="shrink-0 font-bold tabular-nums text-white">
+                    ৳
+                    {formatPrice(
+                      Number(item.price || 0) * Number(item.quantity || 0)
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="my-5 border-t border-dashed border-white/15" />
+
+            <div className="flex items-center justify-between gap-3 text-sm text-stone-300">
+              <span>Subtotal</span>
+              <span className="font-bold tabular-nums">
+                ৳{formatPrice(total)}
+              </span>
+            </div>
+
+            <div className="mt-3 flex items-start justify-between gap-3 text-sm text-stone-400">
+              <span>Delivery</span>
+              <span className="max-w-[60%] text-right text-xs leading-5">
+                Confirmed by restaurant
+              </span>
+            </div>
+
+            <div className="my-5 border-t border-white/15" />
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-extrabold">Subtotal</span>
+
+              <span className="text-2xl font-black tracking-tight tabular-nums">
+                ৳{formatPrice(total)}
+              </span>
+            </div>
+
+            <p className="mt-3 text-xs leading-5 text-stone-400">
+              Delivery charges, if applicable, are not included yet.
+            </p>
+
+            <Link
+              href="/cart"
+              className="mt-6 inline-flex min-h-10 items-center gap-2 text-sm font-bold text-orange-300 transition hover:text-orange-200"
+            >
+              <span aria-hidden="true">←</span>
+              Edit your cart
+            </Link>
+          </aside>
+        </div>
+      )}
+    </main>
+  );
 }

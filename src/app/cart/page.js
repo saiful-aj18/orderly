@@ -1,10 +1,309 @@
+
 'use client';
+
+import { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { gsap } from 'gsap';
 import { useStore } from '@/components/StoreProvider';
 
 export default function CartPage() {
   const { cart, changeQuantity, removeFromCart, total } = useStore();
-  return <main className="mx-auto min-h-[55vh] max-w-5xl px-5 py-12 md:px-8 md:py-16"><p className="text-xs font-black uppercase tracking-[.22em] text-orange-700">Your selection</p><h1 className="mt-3 text-4xl font-black tracking-[-.05em]">Your cart.</h1>
-    {!cart.length ? <div className="mt-8 rounded-3xl border border-stone-200 bg-white p-10 text-center"><p className="text-lg font-bold">Your cart is empty.</p><p className="mt-2 text-sm text-stone-500">The good stuff is waiting in the menu.</p><Link href="/#menu" className="mt-5 inline-flex rounded-full bg-stone-900 px-6 py-3 text-sm font-bold text-white hover:bg-orange-700">Browse menu</Link></div> : <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_330px]"><div className="space-y-4">{cart.map((item) => <article key={item._id} className="flex gap-4 rounded-2xl border border-stone-200 bg-white p-4"><img src={item.image} alt={item.name} className="h-24 w-24 rounded-xl object-cover sm:h-28 sm:w-32"/><div className="min-w-0 flex-1"><div className="flex flex-wrap justify-between gap-2"><div><h2 className="font-extrabold">{item.name}</h2><p className="mt-1 text-sm text-stone-500">৳{Number(item.price).toLocaleString('en-BD')} each</p></div><button onClick={() => removeFromCart(item._id)} className="self-start text-xs font-bold text-red-600 hover:underline">Remove</button></div><div className="mt-4 flex items-center justify-between"><div className="flex items-center gap-3 rounded-full border border-stone-200 px-2 py-1"><button aria-label={`Decrease ${item.name} quantity`} onClick={() => changeQuantity(item._id, item.quantity - 1)} className="grid h-7 w-7 place-items-center rounded-full hover:bg-stone-100">−</button><span className="w-4 text-center text-sm font-bold">{item.quantity}</span><button aria-label={`Increase ${item.name} quantity`} onClick={() => changeQuantity(item._id, item.quantity + 1)} className="grid h-7 w-7 place-items-center rounded-full hover:bg-stone-100">＋</button></div><p className="font-black">৳{(item.price * item.quantity).toLocaleString('en-BD')}</p></div></div></article>)}</div><aside className="h-fit rounded-3xl bg-white p-6 ring-1 ring-stone-200"><h2 className="text-lg font-black">Order summary</h2><div className="mt-5 flex justify-between text-sm text-stone-500"><span>Subtotal</span><span>৳{total.toLocaleString('en-BD')}</span></div><div className="mt-3 flex justify-between text-sm text-stone-500"><span>Delivery</span><span>Confirmed on WhatsApp</span></div><div className="my-5 border-t border-dashed border-stone-200"/><div className="flex justify-between text-lg font-black"><span>Total</span><span>৳{total.toLocaleString('en-BD')}</span></div><Link href="/checkout" className="mt-6 block rounded-full bg-orange-600 px-5 py-4 text-center text-sm font-extrabold text-white hover:bg-orange-700">Continue to checkout →</Link><Link href="/#menu" className="mt-4 block text-center text-sm font-bold text-stone-500 hover:text-stone-900">＋ Add more items</Link></aside></div>}
-  </main>;
+  const pageRef = useRef(null);
+  const itemsRef = useRef(null);
+
+  useEffect(() => {
+    const page = pageRef.current;
+
+    if (!page) return;
+
+    const reduceMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    if (reduceMotion) return;
+
+    const animation = gsap.fromTo(
+      page.querySelectorAll('[data-cart-intro]'),
+      { opacity: 0, y: 16 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.55,
+        stagger: 0.09,
+        ease: 'power3.out',
+        clearProps: 'all',
+      }
+    );
+
+    return () => animation.kill();
+  }, []);
+
+  const animateRemove = useCallback(
+    (id, element) => {
+      if (!element) {
+        removeFromCart(id);
+        return;
+      }
+
+      const reduceMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+
+      if (reduceMotion) {
+        removeFromCart(id);
+        return;
+      }
+
+      gsap.to(element, {
+        opacity: 0,
+        x: 24,
+        height: 0,
+        marginBottom: 0,
+        paddingTop: 0,
+        paddingBottom: 0,
+        duration: 0.25,
+        ease: 'power2.in',
+        onComplete: () => removeFromCart(id),
+      });
+    },
+    [removeFromCart]
+  );
+
+  const formatPrice = (value) =>
+    Number(value || 0).toLocaleString('en-BD');
+
+  return (
+    <main
+      ref={pageRef}
+      className="mx-auto min-h-[60vh] w-full max-w-6xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-16"
+    >
+      {/* Page heading */}
+      <header data-cart-intro className="mb-8 sm:mb-10">
+        <Link
+          href="/#menu"
+          className="mb-6 inline-flex min-h-10 items-center gap-2 rounded-full border border-stone-200 bg-white px-4 text-xs font-bold text-stone-600 transition hover:border-orange-300 hover:text-orange-700 sm:text-sm"
+        >
+          <span aria-hidden="true">←</span>
+          Back to menu
+        </Link>
+
+        <p className="text-[11px] font-black uppercase tracking-[0.22em] text-orange-700 sm:text-xs">
+          Your selection
+        </p>
+
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+          <h1 className="text-4xl font-black tracking-[-0.055em] text-stone-950 sm:text-5xl">
+            Your cart<span className="text-orange-600">.</span>
+          </h1>
+
+          {cart.length > 0 && (
+            <span className="rounded-full bg-orange-50 px-3.5 py-2 text-xs font-extrabold text-orange-800 sm:text-sm">
+              {cart.reduce((sum, item) => sum + Number(item.quantity || 0), 0)}{' '}
+              {cart.reduce(
+                (sum, item) => sum + Number(item.quantity || 0),
+                0
+              ) === 1
+                ? 'item'
+                : 'items'}
+            </span>
+          )}
+        </div>
+
+        <p className="mt-3 max-w-lg text-sm leading-6 text-stone-500 sm:text-base">
+          Good food starts here. Review your selection before placing your order.
+        </p>
+      </header>
+
+      {!cart.length ? (
+        /* Empty cart */
+        <section
+          data-cart-intro
+          className="rounded-3xl border border-stone-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10 sm:py-16"
+        >
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-orange-50 text-3xl">
+            <span aria-hidden="true">🛍️</span>
+          </div>
+
+          <h2 className="mt-5 text-xl font-black tracking-tight text-stone-900 sm:text-2xl">
+            Your cart is taking a break.
+          </h2>
+
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-stone-500">
+            Nothing here just yet. Explore the menu and add something delicious.
+          </p>
+
+          <Link
+            href="/#menu"
+            className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-stone-950 px-6 py-3 text-sm font-extrabold text-white transition hover:bg-orange-700"
+          >
+            Explore the menu
+            <span aria-hidden="true">→</span>
+          </Link>
+        </section>
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+          {/* Cart items */}
+          <section
+            ref={itemsRef}
+            aria-label="Cart items"
+            className="min-w-0 space-y-3 sm:space-y-4"
+          >
+            {cart.map((item) => (
+              <article
+                key={item._id}
+                className="flex min-w-0 gap-3 overflow-hidden rounded-2xl border border-stone-200/90 bg-white p-3 transition-shadow hover:shadow-md hover:shadow-stone-900/5 sm:gap-5 sm:rounded-3xl sm:p-5"
+              >
+                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-stone-100 sm:h-32 sm:w-32 sm:rounded-2xl">
+                  <img
+                    src={item.image || '/images/placeholder-food.png'}
+                    alt={item.name || 'Food item'}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex min-w-0 items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h2 className="line-clamp-2 text-sm font-extrabold leading-snug text-stone-900 sm:text-lg">
+                        {item.name}
+                      </h2>
+
+                      <p className="mt-1.5 text-xs text-stone-500 sm:text-sm">
+                        ৳{formatPrice(item.price)} each
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) =>
+                        animateRemove(item._id, e.currentTarget.closest('article'))
+                      }
+                      aria-label={`Remove ${item.name} from cart`}
+                      className="shrink-0 rounded-full px-2 py-1.5 text-xs font-bold text-stone-400 transition hover:bg-red-50 hover:text-red-600 sm:px-3"
+                    >
+                      <span className="sm:hidden" aria-hidden="true">×</span>
+                      <span className="hidden sm:inline">Remove</span>
+                    </button>
+                  </div>
+
+                  <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-3">
+                    {/* Quantity selector */}
+                    <div
+                      className="inline-flex min-h-9 items-center gap-2 rounded-full border border-stone-200 bg-stone-50/70 p-1 sm:gap-3"
+                      aria-label={`Quantity for ${item.name}`}
+                    >
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${item.name} quantity`}
+                        onClick={() =>
+                          changeQuantity(item._id, item.quantity - 1)
+                        }
+                        className="grid h-7 w-7 place-items-center rounded-full text-base font-bold text-stone-700 transition hover:bg-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                      >
+                        −
+                      </button>
+
+                      <span
+                        aria-live="polite"
+                        className="min-w-4 text-center text-sm font-extrabold tabular-nums"
+                      >
+                        {item.quantity}
+                      </span>
+
+                      <button
+                        type="button"
+                        aria-label={`Increase ${item.name} quantity`}
+                        onClick={() =>
+                          changeQuantity(item._id, item.quantity + 1)
+                        }
+                        className="grid h-7 w-7 place-items-center rounded-full text-base font-bold text-stone-700 transition hover:bg-white hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <p className="text-sm font-black tabular-nums text-stone-950 sm:text-base">
+                      ৳
+                      {formatPrice(
+                        Number(item.price || 0) * Number(item.quantity || 0)
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </article>
+            ))}
+
+            <Link
+              href="/#menu"
+              className="inline-flex min-h-11 items-center gap-2 px-1 text-sm font-bold text-stone-500 transition hover:text-orange-700"
+            >
+              <span aria-hidden="true">＋</span>
+              Add more items
+            </Link>
+          </section>
+
+          {/* Order summary */}
+          <aside
+            data-cart-intro
+            className="h-fit rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7 lg:sticky lg:top-24"
+          >
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-700 sm:text-xs">
+              Almost there
+            </p>
+
+            <h2 className="mt-2 text-xl font-black tracking-tight text-stone-950 sm:text-2xl">
+              Order summary
+            </h2>
+
+            <div className="mt-6 space-y-4">
+              <div className="flex items-center justify-between gap-4 text-sm text-stone-500">
+                <span>Subtotal</span>
+                <span className="font-bold tabular-nums text-stone-800">
+                  ৳{formatPrice(total)}
+                </span>
+              </div>
+
+              <div className="flex items-start justify-between gap-4 text-sm text-stone-500">
+                <span>Delivery fee</span>
+                <span className="max-w-[55%] text-right text-xs leading-5">
+                  Confirmed during checkout
+                </span>
+              </div>
+            </div>
+
+            <div className="my-5 border-t border-dashed border-stone-200" />
+
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-base font-extrabold text-stone-900">
+                Subtotal
+              </span>
+
+              <span className="text-2xl font-black tracking-tight text-stone-950 tabular-nums">
+                ৳{formatPrice(total)}
+              </span>
+            </div>
+
+            <p className="mt-2 text-xs leading-5 text-stone-400">
+              Delivery charges, if applicable, are not included yet.
+            </p>
+
+            <Link
+              href="/checkout"
+              className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-orange-600 px-5 py-3.5 text-center text-sm font-extrabold text-white transition duration-200 hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/25 active:scale-[0.99]"
+            >
+              Continue to checkout
+              <span aria-hidden="true">→</span>
+            </Link>
+
+            <div className="mt-4 flex items-center justify-center gap-2 text-xs text-stone-400">
+              <span aria-hidden="true">✓</span>
+              <span>Review your details before ordering</span>
+            </div>
+          </aside>
+        </div>
+      )}
+    </main>
+  );
 }
