@@ -18,12 +18,15 @@
     "lucide-react": "^0.468.0",
     "mongodb": "^6.19.0",
     "mongoose": "^9.11.2",
-    "next": "15.5.3",
+    "next": "^15.5.28",
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4.1.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.28",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.1.0"
   }
