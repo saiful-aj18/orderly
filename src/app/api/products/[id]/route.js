@@ -1,36 +1,101 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Product from '@/models/Product';
+import { demoProducts } from '@/lib/demo-products';
 import { requireAdmin } from '@/lib/admin-guard';
 
-export async function PATCH(request, { params }) {
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  if (!process.env.MONGODB_URI) {
+    return NextResponse.json({
+      products: demoProducts,
+      mode: 'demo',
+    });
+  }
+
   try {
-    await requireAdmin();
     await connectDB();
-    const { id } = await params;
-    const body = await request.json();
-    const allowed = ['name', 'description', 'price', 'category', 'image', 'available', 'featured'];
-    const update = {};
-    for (const key of allowed) if (body[key] !== undefined) update[key] = body[key];
-    const product = await Product.findByIdAndUpdate(id, update, { new: true, runValidators: true });
-    if (!product) return NextResponse.json({ message: 'Product not found.' }, { status: 404 });
-    return NextResponse.json({ product });
+
+    const products = await Product.find({})
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return NextResponse.json({
+      products,
+      mode: 'database',
+    });
   } catch (error) {
-    const unauthorized = error.message === 'UNAUTHORIZED';
-    return NextResponse.json({ message: unauthorized ? 'Please log in as admin.' : error.message || 'Could not update product.' }, { status: unauthorized ? 401 : 500 });
+    console.error('Load products error:', error);
+
+    return NextResponse.json(
+      { message: 'Could not load products from database.' },
+      { status: 500 }
+    );
   }
 }
 
-export async function DELETE(_request, { params }) {
+export async function POST(request) {
   try {
     await requireAdmin();
     await connectDB();
-    const { id } = await params;
-    const product = await Product.findByIdAndDelete(id);
-    if (!product) return NextResponse.json({ message: 'Product not found.' }, { status: 404 });
-    return NextResponse.json({ success: true });
+
+    const body = await request.json();
+
+    const name = String(body.name || '').trim();
+    const category = String(body.category || '').trim();
+    const image = String(body.image || '').trim();
+    const imagePublicId = String(body.imagePublicId || '').trim();
+    const description = String(body.description || '').trim();
+    const price = Number(body.price);
+
+    if (
+      !name ||
+      !category ||
+      !image ||
+      !Number.isFinite(price) ||
+      price < 0
+    ) {
+      return NextResponse.json(
+        {
+          message: 'Name, category, image and a valid price are required.',
+        },
+        { status: 400 }
+      );
+    }
+
+    const slug = `${name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')}-${Date.now().toString(36)}`;
+
+    const product = await Product.create({
+      name,
+      slug,
+      category,
+      image,
+      imagePublicId,
+      description,
+      price,
+      available: body.available !== false,
+      featured: Boolean(body.featured),
+    });
+
+    return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
+    console.error('Create product error:', error);
+
     const unauthorized = error.message === 'UNAUTHORIZED';
-    return NextResponse.json({ message: unauthorized ? 'Please log in as admin.' : error.message || 'Could not delete product.' }, { status: unauthorized ? 401 : 500 });
+
+    return NextResponse.json(
+      {
+        message: unauthorized
+          ? 'Please log in as admin.'
+          : error.code === 11000
+            ? 'A product with this information already exists.'
+            : error.message || 'Could not create product.',
+      },
+      { status: unauthorized ? 401 : 500 }
+    );
   }
 }
