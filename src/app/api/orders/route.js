@@ -1,3 +1,4 @@
+
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import { connectDB } from '@/lib/mongodb';
@@ -42,6 +43,7 @@ export async function POST(request) {
       );
     }
 
+    // Validate product IDs and quantities
     const quantities = new Map();
 
     for (const item of items) {
@@ -56,7 +58,11 @@ export async function POST(request) {
 
       const quantity = Number(item.quantity);
 
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      if (
+        !Number.isInteger(quantity) ||
+        quantity < 1 ||
+        quantity > 99
+      ) {
         return NextResponse.json(
           { message: 'Invalid item quantity.' },
           { status: 400 }
@@ -71,18 +77,52 @@ export async function POST(request) {
 
     const productIds = [...quantities.keys()];
 
+    // Find products by MongoDB ID
     const products = await Product.find({
-      _id: { $in: productIds },
-      available: true
+      _id: { $in: productIds }
     }).lean();
 
-    if (products.length !== productIds.length) {
+    const foundIds = new Set(
+      products.map((product) => String(product._id))
+    );
+
+    const missingIds = productIds.filter(
+      (id) => !foundIds.has(id)
+    );
+
+    // Use the actual MongoDB field: isAvailable
+    const unavailableProducts = products.filter(
+      (product) => product.isAvailable !== true
+    );
+
+    if (
+      missingIds.length > 0 ||
+      unavailableProducts.length > 0
+    ) {
+      console.error('Order product validation failed:', {
+        requestedIds: productIds,
+        foundIds: products.map(
+          (product) => String(product._id)
+        ),
+        missingIds,
+        unavailableProducts: unavailableProducts.map(
+          (product) => ({
+            id: String(product._id),
+            isAvailable: product.isAvailable
+          })
+        )
+      });
+
       return NextResponse.json(
-        { message: 'Some products are unavailable. Please refresh your cart.' },
+        {
+          message:
+            'Some products are unavailable. Please refresh your cart.'
+        },
         { status: 400 }
       );
     }
 
+    // Build order items using database prices
     const orderItems = products.map((product) => ({
       product: product._id,
       name: product.name,
@@ -95,6 +135,7 @@ export async function POST(request) {
       0
     );
 
+    // Save order to MongoDB
     const order = await Order.create({
       customer: {
         name: customer.name.trim().slice(0, 100),
@@ -123,7 +164,9 @@ export async function POST(request) {
     console.error('Create order error:', error);
 
     return NextResponse.json(
-      { message: 'Could not save your order. Please try again.' },
+      {
+        message: 'Could not save your order. Please try again.'
+      },
       { status: 500 }
     );
   }

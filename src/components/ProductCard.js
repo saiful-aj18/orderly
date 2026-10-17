@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useRef } from 'react';
@@ -10,11 +9,12 @@ gsap.registerPlugin(useGSAP);
 
 export default function ProductCard({ product }) {
   const { addToCart } = useStore();
+
   const cardRef = useRef(null);
   const imageRef = useRef(null);
   const buttonRef = useRef(null);
 
-  const unavailable = product.available === false;
+  const unavailable = product.isAvailable === false;
   const price = Number(product.price || 0).toLocaleString('en-BD');
 
   useGSAP(
@@ -31,8 +31,9 @@ export default function ProductCard({ product }) {
 
       if (reduceMotion) return;
 
-      // Keep hover effects subtle and desktop-only.
-      const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const desktop = window.matchMedia(
+        '(hover: hover) and (pointer: fine)'
+      ).matches;
 
       if (!desktop) return;
 
@@ -68,10 +69,9 @@ export default function ProductCard({ product }) {
         });
       };
 
-      card.addEventListener('mouseenter', enter);
-      card.addEventListener('mouseleave', leave);
-
       const buttonEnter = () => {
+        if (!button || unavailable) return;
+
         gsap.to(button, {
           scale: 1.015,
           duration: 0.18,
@@ -81,6 +81,8 @@ export default function ProductCard({ product }) {
       };
 
       const buttonLeave = () => {
+        if (!button) return;
+
         gsap.to(button, {
           scale: 1,
           duration: 0.18,
@@ -89,7 +91,10 @@ export default function ProductCard({ product }) {
         });
       };
 
-      if (button && !unavailable) {
+      card.addEventListener('mouseenter', enter);
+      card.addEventListener('mouseleave', leave);
+
+      if (button) {
         button.addEventListener('mouseenter', buttonEnter);
         button.addEventListener('mouseleave', buttonLeave);
       }
@@ -104,13 +109,15 @@ export default function ProductCard({ product }) {
         }
       };
     },
-    { scope: cardRef, dependencies: [unavailable] }
+    {
+      scope: cardRef,
+      dependencies: [unavailable],
+    }
   );
 
   function handleAddToCart() {
     if (unavailable) return;
 
-    // Small click feedback; cart behavior remains managed by StoreProvider.
     if (buttonRef.current) {
       gsap.fromTo(
         buttonRef.current,
@@ -132,7 +139,6 @@ export default function ProductCard({ product }) {
       ref={cardRef}
       className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition-shadow duration-300 hover:shadow-xl hover:shadow-stone-900/5 sm:rounded-[1.6rem]"
     >
-      {/* Product image */}
       <div className="relative aspect-[4/3] overflow-hidden bg-stone-100">
         <img
           ref={imageRef}
@@ -158,7 +164,6 @@ export default function ProductCard({ product }) {
         )}
       </div>
 
-      {/* Product information */}
       <div className="flex flex-1 flex-col p-3 sm:p-5">
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
           <h3 className="line-clamp-2 min-w-0 text-sm font-extrabold leading-snug tracking-tight text-stone-900 sm:text-lg">
