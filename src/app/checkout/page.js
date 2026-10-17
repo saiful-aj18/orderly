@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
@@ -7,7 +6,7 @@ import { gsap } from 'gsap';
 import { useStore } from '@/components/StoreProvider';
 
 export default function CheckoutPage() {
-  const { cart, total } = useStore();
+  const { cart, total, clearCart } = useStore();
   const pageRef = useRef(null);
 
   const [form, setForm] = useState({
@@ -19,6 +18,8 @@ export default function CheckoutPage() {
 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [savedOrderId, setSavedOrderId] = useState('');
+  const [orderSent, setOrderSent] = useState(false);
 
   useEffect(() => {
     const page = pageRef.current;
@@ -63,7 +64,7 @@ export default function CheckoutPage() {
   const formatPrice = (value) =>
     Number(value || 0).toLocaleString('en-BD');
 
-  function sendOrder(e) {
+  async function sendOrder(e) {
     e.preventDefault();
     setError('');
 
@@ -105,60 +106,110 @@ export default function CheckoutPage() {
       return;
     }
 
-    const restaurantName =
-      process.env.NEXT_PUBLIC_RESTAURANT_NAME || 'Orderly Kitchen';
+    // Open a tab during the click to reduce popup blocking.
+    const whatsappWindow = window.open('about:blank', '_blank');
 
-    const itemLines = cart.map((item) => {
-      const quantity = Number(item.quantity || 0);
-      const price = Number(item.price || 0);
-
-      return `• ${item.name} × ${quantity} — ৳${formatPrice(
-        price * quantity
-      )}`;
-    });
-
-    const message = [
-      `*New Order — ${restaurantName}*`,
-      '',
-      '*Order items:*',
-      ...itemLines,
-      '',
-      `*Subtotal: ৳${formatPrice(total)}*`,
-      '',
-      '*Customer details*',
-      `Name: ${name}`,
-      `Phone: ${customerPhone}`,
-      `Delivery address: ${address}`,
-      notes ? `Order notes: ${notes}` : '',
-      '',
-      'Please confirm item availability and delivery charges.',
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    const whatsappUrl =
-      `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+    if (!whatsappWindow) {
+      setError(
+        'WhatsApp could not be opened. Allow pop-ups for this site and try again.'
+      );
+      return;
+    }
 
     setBusy(true);
+    setOrderSent(false);
+    setSavedOrderId('');
 
     try {
-      // Open directly during the submit gesture to reduce popup-blocking risk.
-      const whatsappWindow = window.open(
-        whatsappUrl,
-        '_blank',
-        'noopener,noreferrer'
-      );
+      // Save order in MongoDB before opening WhatsApp.
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          customer: {
+            name,
+            phone: customerPhone,
+            address,
+            notes,
+          },
+          items: cart.map((item) => ({
+            _id: item._id,
+            quantity: Number(item.quantity),
+          })),
+        }),
+      });
 
-      if (!whatsappWindow) {
-        setError(
-          'WhatsApp could not be opened. Allow pop-ups for this site and try again.'
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || 'Could not save your order. Please try again.'
         );
       }
-    } catch {
-      setError('Could not open WhatsApp. Please try again.');
+
+      const restaurantName =
+        process.env.NEXT_PUBLIC_RESTAURANT_NAME || 'Orderly Kitchen';
+
+      const itemLines = cart.map((item) => {
+        const quantity = Number(item.quantity || 0);
+        const price = Number(item.price || 0);
+
+        return `• ${item.name} × ${quantity} — ৳${formatPrice(
+          price * quantity
+        )}`;
+      });
+
+      const message = [
+        `*New Order — ${restaurantName}*`,
+        '',
+        `*Order ID: ${result.orderId}*`,
+        '',
+        '*Order items:*',
+        ...itemLines,
+        '',
+        `*Subtotal: ৳${formatPrice(result.total)}*`,
+        '',
+        '*Customer details*',
+        `Name: ${name}`,
+        `Phone: ${customerPhone}`,
+        `Delivery address: ${address}`,
+        notes ? `Order notes: ${notes}` : '',
+        '',
+        'Please confirm item availability and delivery charges.',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const whatsappUrl =
+        `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+
+      setSavedOrderId(String(result.orderId));
+
+      // Navigate the tab opened by the submit gesture.
+      whatsappWindow.opener = null;
+      whatsappWindow.location.href = whatsappUrl;
+
+      setOrderSent(true);
+    } catch (err) {
+      whatsappWindow.close();
+
+      setError(
+        err.message || 'Could not process your order. Please try again.'
+      );
     } finally {
       setBusy(false);
     }
+  }
+
+  function confirmSentAndClearCart() {
+    if (!savedOrderId || !orderSent) return;
+
+    clearCart();
+    setOrderSent(false);
+    setSavedOrderId('');
+    setError('');
   }
 
   const itemCount = cart.reduce(
@@ -363,7 +414,7 @@ export default function CheckoutPage() {
                     aria-hidden="true"
                     className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
                   />
-                  Opening WhatsApp...
+                  Saving order...
                 </>
               ) : (
                 <>
@@ -377,6 +428,27 @@ export default function CheckoutPage() {
               WhatsApp will open with your order details. Your order is not
               confirmed until the restaurant replies.
             </p>
+
+            {orderSent && savedOrderId && (
+              <div className="space-y-3 rounded-2xl border border-green-200 bg-green-50 p-4">
+                <p className="text-sm font-bold text-green-800">
+                  Order saved successfully!
+                </p>
+
+                <p className="text-xs leading-5 text-green-700">
+                  Your order ID is {savedOrderId}. Send the prepared message
+                  in WhatsApp first, then return here to clear your cart.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={confirmSentAndClearCart}
+                  className="min-h-12 w-full rounded-full bg-green-700 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-green-800"
+                >
+                  I've sent my order — Clear cart
+                </button>
+              </div>
+            )}
           </form>
 
           {/* Order summary */}
