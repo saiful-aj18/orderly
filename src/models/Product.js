@@ -37,7 +37,7 @@ const ProductSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
-    available: {
+    isAvailable: {
       type: Boolean,
       default: true,
     },

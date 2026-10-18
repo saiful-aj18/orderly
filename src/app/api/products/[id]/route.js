@@ -77,7 +77,7 @@ export async function POST(request) {
       imagePublicId,
       description,
       price,
-      available: body.available !== false,
+      isAvailable: body.isAvailable !== false,
       featured: Boolean(body.featured),
     });
 

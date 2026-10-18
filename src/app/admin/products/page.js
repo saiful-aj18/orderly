@@ -11,7 +11,7 @@ const emptyForm = {
   category: 'Burgers',
   image: '',
   imagePublicId: '',
-  available: true,
+  isAvailable: true,
   featured: false,
 };
 
@@ -475,8 +475,8 @@ export default function AdminProductsPage() {
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
-                name="available"
-                checked={form.available}
+                name="isAvailable"
+                checked={form.isAvailable}
                 onChange={update}
                 className="accent-orange-600"
               />
@@ -540,7 +540,7 @@ export default function AdminProductsPage() {
 
                   <p className="mt-1 text-xs text-stone-500">
                     {product.category} ·{' '}
-                    {product.available === false
+                    {product.isAvailable === false
                       ? 'Unavailable'
                       : 'Available'}
                     {product.featured ? ' · Featured' : ''}

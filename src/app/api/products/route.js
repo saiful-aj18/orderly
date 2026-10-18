@@ -31,7 +31,7 @@ export async function POST(request) {
       return NextResponse.json({ message: 'Name, category, image URL and a valid price are required.' }, { status: 400 });
     }
     const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${Date.now().toString(36)}`;
-    const product = await Product.create({ name, slug, category, image, price, description, available: body.available !== false, featured: Boolean(body.featured) });
+    const product = await Product.create({ name, slug, category, image, price, description, isAvailable: body.isAvailable !== false, featured: Boolean(body.featured) });
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     const unauthorized = error.message === 'UNAUTHORIZED';

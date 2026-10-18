@@ -83,7 +83,7 @@ export default function HomePage() {
       return (
         matchesCategory &&
         matchesSearch &&
-        product.available !== false
+        product.isAvailable !== false
       );
     });
   }, [products, category, search]);
