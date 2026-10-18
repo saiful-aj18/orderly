@@ -1,99 +1,251 @@
 import { NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import { connectDB } from '@/lib/mongodb';
 import Product from '@/models/Product';
-import { demoProducts } from '@/lib/demo-products';
 import { requireAdmin } from '@/lib/admin-guard';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
-export async function GET() {
-  if (!process.env.MONGODB_URI) {
-    return NextResponse.json({
-      products: demoProducts,
-      mode: 'demo',
-    });
-  }
-
+// Get one product.
+export async function GET(request, { params }) {
   try {
     await connectDB();
 
-    const products = await Product.find({})
-      .sort({ createdAt: -1 })
-      .lean();
+    const { id } = await params;
 
-    return NextResponse.json({
-      products,
-      mode: 'database',
-    });
+    if (!mongoose.isValidObjectId(id)) {
+      return NextResponse.json(
+        { message: 'Invalid product ID.' },
+        { status: 400 }
+      );
+    }
+
+    const product = await Product.findById(id).lean();
+
+    if (!product) {
+      return NextResponse.json(
+        { message: 'Product not found.' },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ product });
   } catch (error) {
-    console.error('Load products error:', error);
+    console.error('Get product error:', error);
 
     return NextResponse.json(
-      { message: 'Could not load products from database.' },
+      { message: 'Could not load product.' },
       { status: 500 }
     );
   }
 }
 
-export async function POST(request) {
+// Update a product.
+export async function PATCH(request, { params }) {
   try {
     await requireAdmin();
     await connectDB();
 
-    const body = await request.json();
+    const { id } = await params;
 
-    const name = String(body.name || '').trim();
-    const category = String(body.category || '').trim();
-    const image = String(body.image || '').trim();
-    const imagePublicId = String(body.imagePublicId || '').trim();
-    const description = String(body.description || '').trim();
-    const price = Number(body.price);
-
-    if (
-      !name ||
-      !category ||
-      !image ||
-      !Number.isFinite(price) ||
-      price < 0
-    ) {
+    if (!mongoose.isValidObjectId(id)) {
       return NextResponse.json(
-        {
-          message: 'Name, category, image and a valid price are required.',
-        },
+        { message: 'Invalid product ID.' },
         { status: 400 }
       );
     }
 
-    const slug = `${name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '')}-${Date.now().toString(36)}`;
+    const body = await request.json();
 
-    const product = await Product.create({
-      name,
-      slug,
-      category,
-      image,
-      imagePublicId,
-      description,
-      price,
-      isAvailable: body.isAvailable !== false,
-      featured: Boolean(body.featured),
+    const allowedFields = [
+      'name',
+      'description',
+      'price',
+      'category',
+      'image',
+      'imagePublicId',
+      'isAvailable',
+      'available',
+      'featured',
+    ];
+
+    const updates = {};
+
+    for (const field of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(body, field)) {
+        updates[field] = body[field];
+      }
+    }
+
+    // Validate and normalize submitted values.
+    if (updates.name !== undefined) {
+      updates.name = String(updates.name).trim();
+
+      if (!updates.name || updates.name.length > 100) {
+        return NextResponse.json(
+          { message: 'Product name must be between 1 and 100 characters.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (updates.description !== undefined) {
+      updates.description = String(updates.description).trim();
+
+      if (updates.description.length > 500) {
+        return NextResponse.json(
+          { message: 'Description cannot exceed 500 characters.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (updates.category !== undefined) {
+      updates.category = String(updates.category).trim();
+
+      if (!updates.category) {
+        return NextResponse.json(
+          { message: 'Category is required.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (updates.price !== undefined) {
+      const price = Number(updates.price);
+
+      if (!Number.isFinite(price) || price < 0) {
+        return NextResponse.json(
+          { message: 'Enter a valid product price.' },
+          { status: 400 }
+        );
+      }
+
+      updates.price = price;
+    }
+
+    if (updates.image !== undefined) {
+      updates.image = String(updates.image).trim();
+
+      if (!updates.image) {
+        return NextResponse.json(
+          { message: 'Product image is required.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (updates.imagePublicId !== undefined) {
+      updates.imagePublicId = String(updates.imagePublicId).trim();
+    }
+
+    if (updates.isAvailable !== undefined) {
+      if (typeof updates.isAvailable !== 'boolean') {
+        return NextResponse.json(
+          { message: 'isAvailable must be true or false.' },
+          { status: 400 }
+        );
+      }
+
+      // Keep the legacy field synchronized if it exists in your app.
+      updates.available = updates.isAvailable;
+    } else if (updates.available !== undefined) {
+      if (typeof updates.available !== 'boolean') {
+        return NextResponse.json(
+          { message: 'available must be true or false.' },
+          { status: 400 }
+        );
+      }
+
+      updates.isAvailable = updates.available;
+    }
+
+    if (updates.featured !== undefined) {
+      if (typeof updates.featured !== 'boolean') {
+        return NextResponse.json(
+          { message: 'featured must be true or false.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    const product = await Product.findByIdAndUpdate(
+      id,
+      { $set: updates },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!product) {
+      return NextResponse.json(
+        { message: 'Product not found.' },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'Product updated successfully.',
+      product,
     });
-
-    return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
-    console.error('Create product error:', error);
+    console.error('Update product error:', error);
 
     const unauthorized = error.message === 'UNAUTHORIZED';
 
     return NextResponse.json(
       {
         message: unauthorized
-          ? 'Please log in as admin.'
-          : error.code === 11000
-            ? 'A product with this information already exists.'
-            : error.message || 'Could not create product.',
+          ? 'Admin authentication required.'
+          : error.message || 'Could not update product.',
+      },
+      { status: unauthorized ? 401 : 500 }
+    );
+  }
+}
+
+// Delete a product.
+export async function DELETE(request, { params }) {
+  try {
+    await requireAdmin();
+    await connectDB();
+
+    const { id } = await params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return NextResponse.json(
+        { message: 'Invalid product ID.' },
+        { status: 400 }
+      );
+    }
+
+    const product = await Product.findByIdAndDelete(id);
+
+    if (!product) {
+      return NextResponse.json(
+        { message: 'Product not found.' },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'Product deleted successfully.',
+      productId: id,
+    });
+  } catch (error) {
+    console.error('Delete product error:', error);
+
+    const unauthorized = error.message === 'UNAUTHORIZED';
+
+    return NextResponse.json(
+      {
+        message: unauthorized
+          ? 'Admin authentication required.'
+          : 'Could not delete product.',
       },
       { status: unauthorized ? 401 : 500 }
     );
