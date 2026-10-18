@@ -1,5 +1,13 @@
-
 'use client';
+
+/**
+ * File: app/cart/page.js
+ *
+ * Fix:
+ * - Top padding increased so the "Back to menu" link is no longer hidden
+ *   behind the fixed header
+ * - Sticky order summary offset increased to clear the header
+ */
 
 import { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -75,7 +83,7 @@ export default function CartPage() {
   return (
     <main
       ref={pageRef}
-      className="mx-auto min-h-[60vh] w-full max-w-6xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-16"
+      className="mx-auto min-h-[60vh] w-full max-w-6xl px-4 pb-9 pt-28 sm:px-6 sm:pb-12 sm:pt-32 lg:px-8 lg:pb-16 lg:pt-36"
     >
       {/* Page heading */}
       <header data-cart-intro className="mb-8 sm:mb-10">
@@ -247,7 +255,7 @@ export default function CartPage() {
           {/* Order summary */}
           <aside
             data-cart-intro
-            className="h-fit rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7 lg:sticky lg:top-24"
+            className="h-fit rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7 lg:sticky lg:top-28"
           >
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-700 sm:text-xs">
               Almost there

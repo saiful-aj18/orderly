@@ -1,5 +1,14 @@
 'use client';
 
+/**
+ * File: app/checkout/page.js
+ *
+ * Fix:
+ * - Top padding increased so the "Back to cart" link is no longer hidden
+ *   behind the fixed header
+ * - Sticky order summary offset increased to clear the header
+ */
+
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { gsap } from 'gsap';
@@ -220,7 +229,7 @@ export default function CheckoutPage() {
   return (
     <main
       ref={pageRef}
-      className="mx-auto min-h-[60vh] w-full max-w-6xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-16"
+      className="mx-auto min-h-[60vh] w-full max-w-6xl px-4 pb-9 pt-28 sm:px-6 sm:pb-12 sm:pt-32 lg:px-8 lg:pb-16 lg:pt-36"
     >
       {/* Page heading */}
       <header data-checkout-reveal className="mb-8 sm:mb-10">
@@ -454,7 +463,7 @@ export default function CheckoutPage() {
           {/* Order summary */}
           <aside
             data-checkout-reveal
-            className="h-fit rounded-3xl bg-[#211a17] p-5 text-white shadow-xl shadow-stone-950/10 sm:p-7 lg:sticky lg:top-24"
+            className="h-fit rounded-3xl bg-[#211a17] p-5 text-white shadow-xl shadow-stone-950/10 sm:p-7 lg:sticky lg:top-28"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
