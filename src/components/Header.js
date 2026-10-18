@@ -3,11 +3,15 @@
 /**
  * File: components/Header.js
  *
- * Fixes:
- * - Pill now has a readable cream background (was transparent, so dark text
- *   disappeared on the dark hero)
- * - Removed the extra full-width blur strip
- * - Mobile menu is a floating rounded card under the pill
+ * New:
+ * - Checks /api/admin/me to see if the visitor is a logged-in admin
+ * - Admin  -> "Dashboard" link in desktop nav + mobile menu
+ * - Visitor -> nothing extra is shown
+ * - Re-checks on every route change, so it appears right after login
+ *   and disappears after logout
+ *
+ * Kept from before:
+ * - Your pill style and orange brand name
  * - Escape key closes the mobile menu
  */
 
@@ -22,6 +26,7 @@ export default function Header() {
   const { itemCount } = useStore();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const menuRef = useRef(null);
 
   const name =
@@ -34,6 +39,42 @@ export default function Header() {
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  // Check whether the current visitor is a logged-in admin.
+  // The admin cookie is httpOnly, so JavaScript cannot read it directly;
+  // we ask the same API the admin pages already use.
+  useEffect(() => {
+    if (isAdminRoute) return undefined;
+
+    const controller = new AbortController();
+
+    async function checkAdmin() {
+      try {
+        const res = await fetch('/api/admin/me', {
+          method: 'GET',
+          cache: 'no-store',
+          credentials: 'same-origin',
+          signal: controller.signal,
+        });
+
+        if (!res.ok) {
+          setIsAdmin(false);
+          return;
+        }
+
+        const data = await res.json().catch(() => ({}));
+        setIsAdmin(data.authenticated !== false);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          setIsAdmin(false);
+        }
+      }
+    }
+
+    checkAdmin();
+
+    return () => controller.abort();
+  }, [pathname, isAdminRoute]);
 
   // Close the menu with the Escape key.
   useEffect(() => {
@@ -97,11 +138,33 @@ export default function Header() {
   const navLinkClass =
     'rounded-full px-4 py-2.5 text-sm font-semibold text-stone-800 transition duration-200 hover:bg-orange-500/10 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50';
 
+  const dashboardLinkClass =
+    'inline-flex items-center gap-2 rounded-full bg-orange-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition duration-200 hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50';
+
   const iconButtonClass =
     'grid h-11 w-11 shrink-0 place-items-center rounded-full border border-stone-200 bg-white/70 text-stone-900 transition duration-200 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/20';
 
   const mobileLinkClass =
     'flex min-h-12 items-center justify-between rounded-2xl border border-stone-200 bg-white/70 px-4 text-sm font-bold text-stone-900 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700';
+
+  // Small dashboard icon, reused in desktop + mobile.
+  const dashboardIcon = (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="7" height="9" rx="1.5" />
+      <rect x="14" y="3" width="7" height="5" rx="1.5" />
+      <rect x="14" y="12" width="7" height="9" rx="1.5" />
+      <rect x="3" y="16" width="7" height="5" rx="1.5" />
+    </svg>
+  );
 
   return (
     <header className="pre-anim fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 md:pt-5">
@@ -142,6 +205,14 @@ export default function Header() {
           <Link href="/#story" className={navLinkClass}>
             Our story
           </Link>
+
+          {/* Admin only */}
+          {isAdmin && (
+            <Link href="/admin" className={dashboardLinkClass}>
+              {dashboardIcon}
+              Dashboard
+            </Link>
+          )}
         </nav>
 
         {/* Cart and mobile menu button */}
@@ -236,6 +307,24 @@ export default function Header() {
                 →
               </span>
             </Link>
+
+            {/* Admin only */}
+            {isAdmin && (
+              <Link
+                data-menu-item
+                href="/admin"
+                onClick={closeMenu}
+                className="flex min-h-12 items-center justify-between rounded-2xl bg-orange-600 px-4 text-sm font-bold text-white shadow-md transition hover:bg-orange-700"
+              >
+                <span className="flex items-center gap-3">
+                  {dashboardIcon}
+                  Dashboard
+                </span>
+                <span aria-hidden="true" className="text-lg">
+                  ↗
+                </span>
+              </Link>
+            )}
 
             <Link
               data-menu-item
