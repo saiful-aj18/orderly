@@ -1,2 +1,15 @@
+
 import { redirect } from 'next/navigation';
-export default function AdminIndex() { redirect('/admin/login'); }
+import { cookies } from 'next/headers';
+import AdminDashboardPage from './AdminDashboardPage';
+
+export default async function AdminIndex() {
+  const cookieStore = await cookies();
+  const adminCookie = cookieStore.get('admin_session');
+
+  if (!adminCookie) {
+    redirect('/admin/login');
+  }
+
+  return <AdminDashboardPage />;
+}

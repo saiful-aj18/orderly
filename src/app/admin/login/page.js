@@ -72,7 +72,7 @@ export default function AdminLoginPage() {
         throw new Error(data.message || 'Unable to sign in. Please try again.');
       }
 
-      router.replace('/admin/products');
+      router.replace('/admin');
       router.refresh();
     } catch (err) {
       setError(
