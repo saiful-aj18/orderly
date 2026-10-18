@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -20,51 +20,53 @@ import {
   X,
   AlertCircle,
   CalendarDays,
-} from 'lucide-react';
+} from "lucide-react";
 
 const money = (value) =>
-  `৳${Number(value || 0).toLocaleString('en-BD', {
+  `৳${Number(value || 0).toLocaleString("en-BD", {
     maximumFractionDigits: 0,
   })}`;
 
 const statusStyles = {
-  pending: 'bg-amber-50 text-amber-700 ring-amber-200',
-  confirmed: 'bg-blue-50 text-blue-700 ring-blue-200',
-  completed: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  cancelled: 'bg-red-50 text-red-700 ring-red-200',
+  pending: "bg-amber-50 text-amber-700 ring-amber-200",
+  confirmed: "bg-blue-50 text-blue-700 ring-blue-200",
+  completed: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  cancelled: "bg-red-50 text-red-700 ring-red-200",
 };
 
 export default function AdminDashboardPage() {
   const router = useRouter();
 
   const [data, setData] = useState(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [updatingOrderId, setUpdatingOrderId] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
-    setError('');
+    setError("");
 
     try {
-      const response = await fetch('/api/admin/dashboard', {
-        cache: 'no-store',
+      const response = await fetch("/api/admin/dashboard", {
+        cache: "no-store",
       });
 
       if (response.status === 401 || response.status === 403) {
-        router.replace('/admin/login');
+        router.replace("/admin/login");
         return;
       }
 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || 'Could not load dashboard.');
+        throw new Error(result.message || "Could not load dashboard.");
       }
 
       setData(result);
     } catch (err) {
-      setError(err.message || 'Something went wrong.');
+      setError(err.message || "Something went wrong.");
     } finally {
       setLoading(false);
     }
@@ -74,9 +76,54 @@ export default function AdminDashboardPage() {
     loadDashboard();
   }, [loadDashboard]);
 
+  async function updateOrderStatus(orderId, status) {
+    setUpdatingOrderId(orderId);
+    setStatusMessage("");
+
+    try {
+      const response = await fetch(`/api/admin/orders/${orderId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status }),
+      });
+
+      const result = await response.json();
+
+      if (response.status === 401 || response.status === 403) {
+        router.replace("/admin/login");
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(result.message || "Could not update status.");
+      }
+
+      setData((current) => {
+        if (!current) return current;
+
+        return {
+          ...current,
+          recentOrders: current.recentOrders.map((order) =>
+            order._id === orderId
+              ? { ...order, status: result.order.status }
+              : order,
+          ),
+        };
+      });
+
+      setStatusMessage("Order status updated successfully.");
+    } catch (err) {
+      setStatusMessage(err.message || "Could not update status.");
+    } finally {
+      setUpdatingOrderId("");
+    }
+  }
+
   async function logout() {
-    await fetch('/api/admin/logout', { method: 'POST' });
-    router.replace('/admin/login');
+    await fetch("/api/admin/logout", { method: "POST" });
+    router.replace("/admin/login");
     router.refresh();
   }
 
@@ -84,41 +131,38 @@ export default function AdminDashboardPage() {
 
   const cards = [
     {
-      label: 'Total Revenue',
+      label: "Total Revenue",
       value: money(stats?.revenue),
-      note: 'Non-cancelled orders',
+      note: "Non-cancelled orders",
       icon: Banknote,
-      iconStyle: 'bg-orange-50 text-orange-600',
+      iconStyle: "bg-orange-50 text-orange-600",
     },
     {
-      label: 'Total Orders',
+      label: "Total Orders",
       value: stats?.totalOrders ?? 0,
-      note: 'All recorded orders',
+      note: "All recorded orders",
       icon: ReceiptText,
-      iconStyle: 'bg-blue-50 text-blue-600',
+      iconStyle: "bg-blue-50 text-blue-600",
     },
     {
-      label: 'Pending Orders',
+      label: "Pending Orders",
       value: stats?.pendingOrders ?? 0,
-      note: 'Awaiting action',
+      note: "Awaiting action",
       icon: Clock3,
-      iconStyle: 'bg-amber-50 text-amber-600',
+      iconStyle: "bg-amber-50 text-amber-600",
     },
     {
-      label: 'Menu Products',
+      label: "Menu Products",
       value: stats?.totalProducts ?? 0,
       note: `${stats?.availableProducts ?? 0} available`,
       icon: Utensils,
-      iconStyle: 'bg-emerald-50 text-emerald-600',
+      iconStyle: "bg-emerald-50 text-emerald-600",
     },
   ];
 
   const chart = data?.revenueChart || [];
   const maxRevenue = Math.max(...chart.map((day) => day.revenue), 1);
-  const maxCategory = Math.max(
-    ...Object.values(data?.categoryCounts || {}),
-    1
-  );
+  const maxCategory = Math.max(...Object.values(data?.categoryCounts || {}), 1);
 
   return (
     <div className="min-h-screen bg-[#f7f8fa] text-stone-900">
@@ -148,10 +192,13 @@ export default function AdminDashboardPage() {
         {/* Sidebar */}
         <aside
           className={`${
-            mobileMenu ? 'fixed inset-0 top-[73px] z-20 flex' : 'hidden'
+            mobileMenu ? "fixed inset-0 top-[73px] z-20 flex" : "hidden"
           } w-full flex-col border-r border-stone-200 bg-[#171717] p-5 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[250px] lg:shrink-0`}
         >
-          <Link href="/admin" className="hidden items-center gap-3 px-2 lg:flex">
+          <Link
+            href="/admin"
+            className="hidden items-center gap-3 px-2 lg:flex"
+          >
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-orange-600">
               <Utensils size={23} />
             </span>
@@ -253,7 +300,7 @@ export default function AdminDashboardPage() {
               disabled={loading}
               className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-bold shadow-sm transition hover:border-stone-300 disabled:opacity-60"
             >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
               Refresh
             </button>
           </div>
@@ -288,13 +335,15 @@ export default function AdminDashboardPage() {
                     <span className="text-sm font-semibold text-stone-500">
                       {card.label}
                     </span>
-                    <span className={`grid h-11 w-11 place-items-center rounded-xl ${card.iconStyle}`}>
+                    <span
+                      className={`grid h-11 w-11 place-items-center rounded-xl ${card.iconStyle}`}
+                    >
                       <Icon size={21} />
                     </span>
                   </div>
 
                   <p className="mt-5 text-3xl font-black tracking-tight">
-                    {loading && !data ? '—' : card.value}
+                    {loading && !data ? "—" : card.value}
                   </p>
 
                   <p className="mt-2 text-xs text-stone-500">{card.note}</p>
@@ -436,6 +485,18 @@ export default function AdminDashboardPage() {
                 {data?.recentOrders?.length || 0} shown
               </span>
             </div>
+            {statusMessage && (
+              <p
+                role="status"
+                className={`border-b px-5 py-3 text-sm font-medium ${
+                  statusMessage.toLowerCase().includes("successfully")
+                    ? "border-emerald-100 bg-emerald-50 text-emerald-700"
+                    : "border-red-100 bg-red-50 text-red-700"
+                }`}
+              >
+                {statusMessage}
+              </p>
+            )}
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-sm">
@@ -452,7 +513,10 @@ export default function AdminDashboardPage() {
 
                 <tbody className="divide-y divide-stone-100">
                   {(data?.recentOrders || []).map((order) => (
-                    <tr key={order._id} className="transition hover:bg-stone-50/80">
+                    <tr
+                      key={order._id}
+                      className="transition hover:bg-stone-50/80"
+                    >
                       <td className="px-6 py-4 font-bold text-stone-700">
                         #{order._id.slice(-6).toUpperCase()}
                       </td>
@@ -475,27 +539,50 @@ export default function AdminDashboardPage() {
                       </td>
 
                       <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ring-inset ${
-                            statusStyles[order.status] ||
-                            'bg-stone-100 text-stone-600 ring-stone-200'
-                          }`}
-                        >
-                          {order.status}
-                        </span>
+                        <div className="flex flex-col items-start gap-2">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ring-inset ${
+                              statusStyles[order.status] ||
+                              "bg-stone-100 text-stone-600 ring-stone-200"
+                            }`}
+                          >
+                            {order.status}
+                          </span>
+
+                          <select
+                            aria-label={`Change status for order ${order._id}`}
+                            value={order.status}
+                            disabled={updatingOrderId === order._id}
+                            onChange={(event) =>
+                              updateOrderStatus(order._id, event.target.value)
+                            }
+                            className="max-w-[140px] rounded-lg border border-stone-200 bg-white px-2 py-2 text-xs font-semibold text-stone-700 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100 disabled:cursor-wait disabled:opacity-50"
+                          >
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                          </select>
+
+                          {updatingOrderId === order._id && (
+                            <span className="text-[11px] text-stone-500">
+                              Updating...
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-6 py-4 whitespace-nowrap text-xs text-stone-500">
                         {order.createdAt
                           ? new Date(order.createdAt).toLocaleDateString(
-                              'en-GB',
+                              "en-GB",
                               {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                              }
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              },
                             )
-                          : '—'}
+                          : "—"}
                       </td>
                     </tr>
                   ))}
@@ -547,6 +634,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-
-
-
