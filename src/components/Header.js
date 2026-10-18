@@ -1,5 +1,16 @@
 'use client';
 
+/**
+ * File: components/Header.js
+ *
+ * Fixes:
+ * - Pill now has a readable cream background (was transparent, so dark text
+ *   disappeared on the dark hero)
+ * - Removed the extra full-width blur strip
+ * - Mobile menu is a floating rounded card under the pill
+ * - Escape key closes the mobile menu
+ */
+
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -19,9 +30,22 @@ export default function Header() {
   // Hide storefront navigation on every admin route.
   const isAdminRoute = pathname?.startsWith('/admin');
 
+  // Close the menu whenever the route changes.
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  // Close the menu with the Escape key.
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function onKeyDown(event) {
+      if (event.key === 'Escape') setMenuOpen(false);
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   // Animate the mobile navigation.
   useEffect(() => {
@@ -39,12 +63,7 @@ export default function Header() {
       gsap.fromTo(
         menu,
         { opacity: 0, y: -8 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.28,
-          ease: 'power2.out',
-        }
+        { opacity: 1, y: 0, duration: 0.28, ease: 'power2.out' }
       );
 
       gsap.fromTo(
@@ -76,20 +95,18 @@ export default function Header() {
   }
 
   const navLinkClass =
-    'rounded-full px-4 py-2.5 text-sm font-semibold text-stone-800/85 transition duration-200 hover:bg-orange-500/10 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50';
+    'rounded-full px-4 py-2.5 text-sm font-semibold text-stone-800 transition duration-200 hover:bg-orange-500/10 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50';
 
-  const glassButtonClass =
-    'grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/35 bg-white/[0.10] text-stone-900 shadow-[0_4px_18px_rgba(40,25,10,0.04)] backdrop-blur-md transition duration-200 hover:border-orange-300/60 hover:bg-orange-500/10 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/20';
+  const iconButtonClass =
+    'grid h-11 w-11 shrink-0 place-items-center rounded-full border border-stone-200 bg-white/70 text-stone-900 transition duration-200 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/20';
+
+  const mobileLinkClass =
+    'flex min-h-12 items-center justify-between rounded-2xl border border-stone-200 bg-white/70 px-4 text-sm font-bold text-stone-900 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700';
 
   return (
-    <header className="sticky top-0 z-50 isolate">
-      {/* Transparent glass layer — no solid white navbar */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 border-b border-white/[0.16] bg-white/[0.035] shadow-[0_8px_32px_-24px_rgba(30,20,10,0.25)] backdrop-blur-xl"
-      />
-
-      <div className="mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:min-h-[82px] md:px-8">
+    <header className="pre-anim fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 md:pt-5">
+      {/* Main pill: readable on both the dark hero and light sections */}
+      <div className="mx-auto flex min-h-[68px] max-w-7xl items-center justify-between gap-3 rounded-full  px-4 shadow-[0_10px_30px_-12px_rgba(30,20,10,0.35)] backdrop-blur-xl sm:px-6 md:min-h-[76px] md:px-7">
         {/* Brand */}
         <Link
           href="/"
@@ -103,11 +120,11 @@ export default function Header() {
           </span>
 
           <span className="min-w-0">
-            <span className="block truncate text-base font-black tracking-tight text-stone-950 sm:text-lg">
+            <span className="block truncate text-base font-black tracking-tight text-orange-400 sm:text-lg">
               {name}
             </span>
 
-            <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-stone-600 sm:text-[10px] sm:tracking-[0.22em]">
+            <span className="mt-0.5 block truncate text-[9px] font-bold uppercase tracking-[0.16em] text-stone-500 sm:text-[10px] sm:tracking-[0.22em]">
               Good food, good mood
             </span>
           </span>
@@ -116,7 +133,7 @@ export default function Header() {
         {/* Desktop navigation */}
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-1 rounded-full border border-white/[0.38] bg-white/[0.075] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-md sm:flex md:gap-2"
+          className="hidden items-center gap-1 rounded-full border border-stone-200/70 bg-stone-100/70 p-1.5 sm:flex md:gap-2"
         >
           <Link href="/#menu" className={navLinkClass}>
             Menu
@@ -127,13 +144,13 @@ export default function Header() {
           </Link>
         </nav>
 
-        {/* Cart and mobile menu */}
+        {/* Cart and mobile menu button */}
         <div className="flex shrink-0 items-center gap-2">
           <Link
             href="/cart"
             aria-label={`Shopping cart, ${itemCount} items`}
             title="Shopping cart"
-            className={`group relative ${glassButtonClass}`}
+            className={`group relative ${iconButtonClass}`}
           >
             <svg
               viewBox="0 0 24 24"
@@ -150,7 +167,7 @@ export default function Header() {
             </svg>
 
             {itemCount > 0 && (
-              <span className="absolute -right-1 -top-1 grid h-[19px] min-w-[19px] place-items-center rounded-full border-2 border-white/50 bg-orange-600 px-1 text-[10px] font-black leading-none text-white shadow-sm">
+              <span className="absolute -right-1 -top-1 grid h-[19px] min-w-[19px] place-items-center rounded-full border-2 border-[#faf8f5] bg-orange-600 px-1 text-[10px] font-black leading-none text-white shadow-sm">
                 {itemCount > 99 ? '99+' : itemCount}
               </span>
             )}
@@ -160,13 +177,11 @@ export default function Header() {
             type="button"
             onClick={toggleMenu}
             aria-label={
-              menuOpen
-                ? 'Close navigation menu'
-                : 'Open navigation menu'
+              menuOpen ? 'Close navigation menu' : 'Open navigation menu'
             }
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
-            className={`sm:hidden ${glassButtonClass}`}
+            className={`sm:hidden ${iconButtonClass}`}
           >
             <svg
               viewBox="0 0 24 24"
@@ -187,22 +202,22 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Mobile navigation */}
+      {/* Mobile navigation: floating card under the pill */}
       {menuOpen && (
         <div
           ref={menuRef}
           id="mobile-navigation"
-          className="relative border-t border-white/[0.20] bg-[#faf8f5]/[0.18] px-4 pb-5 pt-3 backdrop-blur-xl sm:hidden"
+          className="mx-auto mt-2 max-w-7xl rounded-3xl border border-stone-200/70 bg-[#faf8f5]/95 p-3 shadow-[0_18px_40px_-16px_rgba(30,20,10,0.4)] backdrop-blur-xl sm:hidden"
         >
           <nav
             aria-label="Mobile navigation"
-            className="mx-auto flex max-w-7xl flex-col gap-2"
+            className="flex flex-col gap-2"
           >
             <Link
               data-menu-item
               href="/#menu"
               onClick={closeMenu}
-              className="flex min-h-12 items-center justify-between rounded-2xl border border-white/35 bg-white/[0.12] px-4 text-sm font-bold text-stone-900 transition hover:border-orange-300/50 hover:bg-orange-500/[0.08] hover:text-orange-700"
+              className={mobileLinkClass}
             >
               Explore menu
               <span aria-hidden="true" className="text-lg text-orange-600">
@@ -214,7 +229,7 @@ export default function Header() {
               data-menu-item
               href="/#story"
               onClick={closeMenu}
-              className="flex min-h-12 items-center justify-between rounded-2xl border border-white/35 bg-white/[0.12] px-4 text-sm font-bold text-stone-900 transition hover:border-orange-300/50 hover:bg-orange-500/[0.08] hover:text-orange-700"
+              className={mobileLinkClass}
             >
               Our story
               <span aria-hidden="true" className="text-lg text-stone-500">
@@ -226,7 +241,7 @@ export default function Header() {
               data-menu-item
               href="/cart"
               onClick={closeMenu}
-              className="mt-1 flex min-h-12 items-center justify-between rounded-2xl border border-white/10 bg-stone-950/90 px-4 text-sm font-bold text-white shadow-lg backdrop-blur-md transition hover:bg-orange-700"
+              className="mt-1 flex min-h-12 items-center justify-between rounded-2xl bg-stone-950 px-4 text-sm font-bold text-white shadow-lg transition hover:bg-orange-700"
             >
               <span className="flex items-center gap-3">
                 <svg
