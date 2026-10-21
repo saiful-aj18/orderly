@@ -4,23 +4,75 @@ import mongoose from 'mongoose';
 import { connectDB } from '@/lib/mongodb';
 import Product from '@/models/Product';
 import Order from '@/models/Order';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export async function POST(request) {
   try {
-    await connectDB();
+    // Shared Redis rate limit: 5 requests per IP / 10 minutes.
+    let rateLimit;
 
-    const body = await request.json();
+    try {
+      rateLimit = await checkRateLimit(request, 'orders');
+    } catch (error) {
+      console.error('Order rate limiter unavailable:', error);
+
+      return NextResponse.json(
+        { message: 'Ordering service temporarily unavailable.' },
+        { status: 503 }
+      );
+    }
+
+    if (!rateLimit.success) {
+      return NextResponse.json(
+        { message: 'Too many order requests. Please try again later.' },
+        {
+          status: 429,
+          headers: {
+            'Retry-After': String(rateLimit.retryAfter),
+          },
+        }
+      );
+    }
+
+    // Reject oversized request bodies.
+    const contentLength = Number(
+      request.headers.get('content-length') || 0
+    );
+
+    if (contentLength > 100_000) {
+      return NextResponse.json(
+        { message: 'Order request is too large.' },
+        { status: 413 }
+      );
+    }
+
+    const contentType = request.headers.get('content-type') || '';
+
+    if (!contentType.toLowerCase().includes('application/json')) {
+      return NextResponse.json(
+        { message: 'Content-Type must be application/json.' },
+        { status: 415 }
+      );
+    }
+
+    const body = await request.json().catch(() => null);
+
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json(
+        { message: 'Invalid order request.' },
+        { status: 400 }
+      );
+    }
+
     const { customer, items } = body;
 
-    // Validate customer information
     if (
       !customer ||
+      typeof customer !== 'object' ||
+      Array.isArray(customer) ||
       typeof customer.name !== 'string' ||
-      !customer.name.trim() ||
       typeof customer.phone !== 'string' ||
-      !customer.phone.trim() ||
-      typeof customer.address !== 'string' ||
-      !customer.address.trim()
+      typeof customer.address !== 'string'
     ) {
       return NextResponse.json(
         { message: 'Name, phone and address are required.' },
@@ -28,7 +80,38 @@ export async function POST(request) {
       );
     }
 
-    // Validate order items
+    const name = customer.name.trim();
+    const phone = customer.phone.trim();
+    const address = customer.address.trim();
+
+    if (
+      name.length < 2 ||
+      name.length > 100 ||
+      phone.length < 7 ||
+      phone.length > 30 ||
+      !/^[+\d][\d\s()-]{5,29}$/.test(phone) ||
+      address.length < 5 ||
+      address.length > 500
+    ) {
+      return NextResponse.json(
+        { message: 'Please check your name, phone number and address.' },
+        { status: 400 }
+      );
+    }
+
+    if (
+      customer.notes !== undefined &&
+      (
+        typeof customer.notes !== 'string' ||
+        customer.notes.length > 1000
+      )
+    ) {
+      return NextResponse.json(
+        { message: 'Invalid order notes.' },
+        { status: 400 }
+      );
+    }
+
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json(
         { message: 'Your cart is empty.' },
@@ -43,20 +126,31 @@ export async function POST(request) {
       );
     }
 
-    // Validate product IDs and quantities
+    // Validate IDs and combine duplicate products.
     const quantities = new Map();
 
     for (const item of items) {
-      const id = String(item._id || item.product || '');
-
-      if (!mongoose.isValidObjectId(id)) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
         return NextResponse.json(
           { message: 'An item in your cart is invalid.' },
           { status: 400 }
         );
       }
 
-      const quantity = Number(item.quantity);
+      const rawId = item._id ?? item.product;
+
+      if (
+        typeof rawId !== 'string' ||
+        !mongoose.isValidObjectId(rawId)
+      ) {
+        return NextResponse.json(
+          { message: 'An item in your cart is invalid.' },
+          { status: 400 }
+        );
+      }
+
+      const id = new mongoose.Types.ObjectId(rawId).toString();
+      const quantity = item.quantity;
 
       if (
         !Number.isInteger(quantity) ||
@@ -69,65 +163,76 @@ export async function POST(request) {
         );
       }
 
-      quantities.set(
-        id,
-        (quantities.get(id) || 0) + quantity
-      );
+      const combinedQuantity = (quantities.get(id) || 0) + quantity;
+
+      if (combinedQuantity > 99) {
+        return NextResponse.json(
+          { message: 'Maximum quantity per product is 99.' },
+          { status: 400 }
+        );
+      }
+
+      quantities.set(id, combinedQuantity);
     }
 
-    const productIds = [...quantities.keys()];
+    await connectDB();
 
-    // Find products by MongoDB ID
+    const productIds = [...quantities.keys()].map(
+      (id) => new mongoose.Types.ObjectId(id)
+    );
+
     const products = await Product.find({
-      _id: { $in: productIds }
+      _id: { $in: productIds },
     }).lean();
 
     const foundIds = new Set(
       products.map((product) => String(product._id))
     );
 
-    const missingIds = productIds.filter(
+    const hasMissingProduct = [...quantities.keys()].some(
       (id) => !foundIds.has(id)
     );
 
-    // Use the actual MongoDB field: isAvailable
-    const unavailableProducts = products.filter(
+    const hasUnavailableProduct = products.some(
       (product) => product.isAvailable !== true
     );
 
-    if (
-      missingIds.length > 0 ||
-      unavailableProducts.length > 0
-    ) {
-      console.error('Order product validation failed:', {
-        requestedIds: productIds,
-        foundIds: products.map(
-          (product) => String(product._id)
-        ),
-        missingIds,
-        unavailableProducts: unavailableProducts.map(
-          (product) => ({
-            id: String(product._id),
-            isAvailable: product.isAvailable
-          })
-        )
-      });
-
+    if (hasMissingProduct || hasUnavailableProduct) {
       return NextResponse.json(
         {
           message:
-            'Some products are unavailable. Please refresh your cart.'
+            'Some products are unavailable. Please refresh your cart.',
         },
         { status: 400 }
       );
     }
 
-    // Build order items using database prices
+    // Always use prices from MongoDB, never prices sent by the client.
+    for (const product of products) {
+      if (
+        typeof product.name !== 'string' ||
+        !product.name.trim() ||
+        typeof product.price !== 'number' ||
+        !Number.isFinite(product.price) ||
+        product.price < 0
+      ) {
+        console.error(
+          'Invalid product data for order:',
+          String(product._id)
+        );
+
+        return NextResponse.json(
+          { message: 'A product has invalid pricing data.' },
+          { status: 500 }
+        );
+      }
+    }
+
     const orderItems = products.map((product) => ({
       product: product._id,
       name: product.name,
       price: product.price,
-      quantity: quantities.get(String(product._id))
+      quantity: quantities.get(String(product._id)),
     }));
 
     const total = orderItems.reduce(
@@ -135,20 +240,26 @@ export async function POST(request) {
       0
     );
 
-    // Save order to MongoDB
+    if (!Number.isFinite(total) || total < 0) {
+      return NextResponse.json(
+        { message: 'Could not calculate the order total.' },
+        { status: 400 }
+      );
+    }
+
     const order = await Order.create({
       customer: {
-        name: customer.name.trim().slice(0, 100),
-        phone: customer.phone.trim().slice(0, 30),
-        address: customer.address.trim().slice(0, 500),
+        name,
+        phone,
+        address,
         notes:
           typeof customer.notes === 'string'
-            ? customer.notes.trim().slice(0, 1000)
-            : ''
+            ? customer.notes.trim()
+            : '',
       },
       items: orderItems,
       total,
-      status: 'pending'
+      status: 'pending',
     });
 
     return NextResponse.json(
@@ -156,7 +267,7 @@ export async function POST(request) {
         success: true,
         orderId: order._id,
         message: 'Order saved successfully.',
-        total: order.total
+        total: order.total,
       },
       { status: 201 }
     );
@@ -164,9 +275,7 @@ export async function POST(request) {
     console.error('Create order error:', error);
 
     return NextResponse.json(
-      {
-        message: 'Could not save your order. Please try again.'
-      },
+      { message: 'Could not save your order. Please try again.' },
       { status: 500 }
     );
   }
