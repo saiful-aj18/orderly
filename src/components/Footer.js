@@ -19,14 +19,14 @@ export default function Footer() {
               © {new Date().getFullYear()} {restaurantName}
             </p>
 
-            <p className="mt-1.5 text-xs text-stone-500">
+            <p className="mt-1.5 text-xs text-stone-600">
               Freshly made. Easily ordered.
             </p>
           </div>
 
           {/* Developer credit */}
           <div className="flex flex-col gap-3 sm:items-end">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-stone-400">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-stone-600">
               Designed & developed by
             </p>
 
@@ -56,7 +56,7 @@ export default function Footer() {
               href={`https://wa.me/${whatsappNumber}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-stone-500 transition hover:text-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+              className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-stone-700 transition hover:text-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -74,7 +74,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-7 border-t border-stone-200/70 pt-4 text-center sm:mt-6 sm:text-left">
-          <p className="text-[11px] leading-5 text-stone-400">
+          <p className="text-[11px] leading-5 text-stone-600">
             Crafted with care <span className="text-orange-500">♥</span> for
             better food experiences.
           </p>
