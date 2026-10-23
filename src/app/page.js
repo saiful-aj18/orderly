@@ -255,7 +255,7 @@ export default function HomePage() {
               data-hero-copy
               className="
                 mt-5 max-w-lg
-                text-sm leading-7 text-stone-300
+                text-sm leading-7 text-stone-200
                 sm:mt-6 sm:text-base
                 md:text-lg
               "
@@ -325,7 +325,7 @@ export default function HomePage() {
                 <div key={title} data-hero-stat className="min-w-0">
                   <p className="text-base font-black sm:text-xl">{title}</p>
 
-                  <p className="mt-1 text-[10px] leading-4 text-stone-400 sm:text-xs">
+                  <p className="mt-1 text-[10px] leading-4 text-stone-300 sm:text-xs">
                     {description}
                   </p>
                 </div>
@@ -387,7 +387,7 @@ export default function HomePage() {
                 <p
                   className="
                     text-[9px] font-bold uppercase
-                    tracking-[0.15em] text-stone-500
+                    tracking-[0.15em] text-stone-600
                     sm:text-[10px]
                   "
                 >
@@ -442,7 +442,7 @@ export default function HomePage() {
               The crowd favourites.
             </h2>
 
-            <p className="mt-3 max-w-xl text-sm leading-6 text-stone-500 sm:text-base">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-stone-600 sm:text-base">
               Find your next favourite, from crispy burgers to cheesy pizza.
             </p>
           </div>
@@ -461,7 +461,7 @@ export default function HomePage() {
                 border border-stone-200
                 bg-white px-5 py-3 text-base
                 outline-none transition
-                placeholder:text-stone-400
+                placeholder:text-stone-500
                 focus:border-orange-500
                 focus:ring-4 focus:ring-orange-100
                 sm:text-sm
