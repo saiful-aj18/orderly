@@ -175,7 +175,7 @@ export default function ProductCard({ product }) {
           </span>
         </div>
 
-        <p className="mt-2 line-clamp-2 min-h-9 text-xs leading-5 text-stone-500 sm:min-h-12 sm:text-sm sm:leading-6">
+        <p className="mt-2 line-clamp-2 min-h-9 text-xs leading-5 text-stone-600 sm:min-h-12 sm:text-sm sm:leading-6">
           {product.description || 'Freshly prepared and ready to enjoy.'}
         </p>
 
