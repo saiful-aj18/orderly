@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/next';
 import StoreProvider from '@/components/StoreProvider';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import AIChatWidget from '@/components/AIChatWidget';
 
 export const metadata = {
   title: 'Orderly Kitchen | Fresh food, easy ordering',
@@ -19,6 +20,7 @@ export default function RootLayout({ children }) {
           <Header />
           {children}
           <Footer />
+          <AIChatWidget />
         </StoreProvider>
 
         <Analytics />
