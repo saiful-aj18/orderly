@@ -20,7 +20,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import AdminShell, { AdminPageHeader } from '../AdminShell';
+import AdminShell, { AdminPageHeader } from './AdminShell';
 import { getFinalPrice, hasDiscount, normalizeDiscount } from '@/lib/pricing';
 
 const emptyForm = {
