@@ -4,10 +4,12 @@ import { useRef } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { useStore } from '@/components/StoreProvider';
+import { getFinalPrice, hasDiscount, normalizeDiscount } from '@/lib/pricing';
+import { optimizeImage, imageSrcSet } from '@/lib/image';
 
 gsap.registerPlugin(useGSAP);
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, priority = false }) {
   const { addToCart } = useStore();
 
   const cardRef = useRef(null);
@@ -15,7 +17,10 @@ export default function ProductCard({ product }) {
   const buttonRef = useRef(null);
 
   const unavailable = product.isAvailable === false;
-  const price = Number(product.price || 0).toLocaleString('en-BD');
+  const finalPrice = getFinalPrice(product).toLocaleString('en-BD');
+  const originalPrice = Number(product.price || 0).toLocaleString('en-BD');
+  const discounted = hasDiscount(product);
+  const discount = normalizeDiscount(product.discountPercent);
 
   useGSAP(
     () => {
@@ -142,12 +147,23 @@ export default function ProductCard({ product }) {
       <div className="relative aspect-[4/3] overflow-hidden bg-stone-100">
         <img
           ref={imageRef}
-          src={product.image || '/images/placeholder-food.png'}
+          src={optimizeImage(product.image, 480) || '/images/placeholder-food.png'}
+          srcSet={imageSrcSet(product.image)}
+          sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 50vw"
           alt={product.name || 'Food product'}
-          loading="lazy"
+          width={480}
+          height={360}
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
           className="h-full w-full object-cover"
         />
+
+        {discounted && !unavailable && (
+          <span className="absolute right-2 top-2 rounded-full bg-orange-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm sm:right-4 sm:top-4 sm:px-3 sm:text-xs">
+            -{discount}%
+          </span>
+        )}
 
         {product.category && (
           <span className="absolute left-2 top-2 max-w-[calc(100%-1rem)] truncate rounded-full border border-white/60 bg-white/90 px-2.5 py-1 text-[10px] font-bold text-stone-700 shadow-sm backdrop-blur sm:left-4 sm:top-4 sm:px-3 sm:text-xs">
@@ -170,9 +186,17 @@ export default function ProductCard({ product }) {
             {product.name}
           </h3>
 
-          <span className="shrink-0 text-base font-black text-orange-700 sm:text-lg">
-            ৳{price}
-          </span>
+          <div className="shrink-0 sm:text-right">
+            <span className="text-base font-black text-orange-700 sm:text-lg">
+              ৳{finalPrice}
+            </span>
+
+            {discounted && (
+              <span className="ml-1.5 text-xs font-semibold text-stone-400 line-through sm:ml-0 sm:block">
+                ৳{originalPrice}
+              </span>
+            )}
+          </div>
         </div>
 
         <p className="mt-2 line-clamp-2 min-h-9 text-xs leading-5 text-stone-600 sm:min-h-12 sm:text-sm sm:leading-6">

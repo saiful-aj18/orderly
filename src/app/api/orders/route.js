@@ -1,10 +1,10 @@
-
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import { connectDB } from '@/lib/mongodb';
 import Product from '@/models/Product';
 import Order from '@/models/Order';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { getFinalPrice } from '@/lib/pricing';
 
 export async function POST(request) {
   try {
@@ -228,10 +228,11 @@ export async function POST(request) {
       }
     }
 
+    // Price charged = discounted price, calculated on the server.
     const orderItems = products.map((product) => ({
       product: product._id,
       name: product.name,
-      price: product.price,
+      price: getFinalPrice(product),
       quantity: quantities.get(String(product._id)),
     }));
 

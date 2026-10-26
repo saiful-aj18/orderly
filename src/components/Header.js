@@ -3,15 +3,8 @@
 /**
  * File: components/Header.js
  *
- * New:
- * - Checks /api/admin/me to see if the visitor is a logged-in admin
- * - Admin  -> "Dashboard" link in desktop nav + mobile menu
- * - Visitor -> nothing extra is shown
- * - Re-checks on every route change, so it appears right after login
- *   and disappears after logout
- *
- * Kept from before:
- * - Your pill style and orange brand name
+ * - Admin check via /api/admin/me -> "Dashboard" link for admins only
+ * - New: "Find us" link (scrolls to the store map)
  * - Escape key closes the mobile menu
  */
 
@@ -206,6 +199,10 @@ export default function Header() {
             Our story
           </Link>
 
+          <Link href="/#visit" className={navLinkClass}>
+            Find us
+          </Link>
+
           {/* Admin only */}
           {isAdmin && (
             <Link href="/admin" className={dashboardLinkClass}>
@@ -303,6 +300,18 @@ export default function Header() {
               className={mobileLinkClass}
             >
               Our story
+              <span aria-hidden="true" className="text-lg text-stone-500">
+                →
+              </span>
+            </Link>
+
+            <Link
+              data-menu-item
+              href="/#visit"
+              onClick={closeMenu}
+              className={mobileLinkClass}
+            >
+              Find us
               <span aria-hidden="true" className="text-lg text-stone-500">
                 →
               </span>

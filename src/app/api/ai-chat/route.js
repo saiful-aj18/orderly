@@ -1,9 +1,9 @@
-
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Product from '@/models/Product';
 import { getAIClient } from '@/lib/ai-provider';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { getFinalPrice, normalizeDiscount } from '@/lib/pricing';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -65,7 +65,7 @@ export async function POST(request) {
       return NextResponse.json(
         {
           error:
-            'অনেকগুলো মেসেজ পাঠানো হয়েছে। একটু পরে আবার চেষ্টা করুন।',
+            'অনেকগুলো মেসেজ পাঠানো হয়েছে। একটু পরে আবার চেষ্টা করুন।',
         },
         {
           status: 429,
@@ -118,7 +118,7 @@ export async function POST(request) {
       isAvailable: true,
     })
       .select(
-        '_id name description price category image isAvailable featured stock'
+        '_id name description price discountPercent category image isAvailable featured stock'
       )
       .sort({ featured: -1, name: 1 })
       .limit(60)
@@ -136,7 +136,7 @@ export async function POST(request) {
     if (availableProducts.length === 0) {
       return NextResponse.json({
         reply:
-          'দুঃখিত, বর্তমানে menu-তে কোনো available খাবার পাওয়া যাচ্ছে না।',
+          'দুঃখিত, বর্তমানে menu-তে কোনো available খাবার পাওয়া যাচ্ছে না।',
         products: [],
       });
     }
@@ -147,7 +147,9 @@ export async function POST(request) {
       id: String(product._id),
       name: product.name,
       category: product.category || '',
-      price: Number(product.price),
+      price: getFinalPrice(product),
+      originalPrice: Number(product.price),
+      discountPercent: normalizeDiscount(product.discountPercent),
       description: product.description || '',
     }));
 
@@ -189,6 +191,7 @@ LANGUAGE:
 MENU RULES:
 - Use only the supplied MongoDB menu.
 - Never invent products, IDs, prices, discounts or availability.
+- "price" is the current price the customer pays. If discountPercent > 0 you may mention the offer and the originalPrice.
 - All prices are in Bangladeshi Taka (৳).
 - Respect the customer's stated budget.
 - When asked for menu items or recommendations, select up to 4 relevant products.
@@ -248,7 +251,9 @@ ${JSON.stringify(menu)}
         name: product.name,
         description: product.description || '',
         category: product.category || '',
+        // Original price + discount; the cart calculates the final price.
         price: Number(product.price),
+        discountPercent: normalizeDiscount(product.discountPercent),
 
         // This matches your MongoDB Product document.
         image:
@@ -269,7 +274,7 @@ ${JSON.stringify(menu)}
         parsed.reply ||
         (verifiedProducts.length
           ? 'আপনার জন্য কিছু খাবারের অপশন দিলাম।'
-          : 'দুঃখিত, আপনার অনুরোধের উপযুক্ত উত্তর তৈরি করা যায়নি। আবার চেষ্টা করুন।'),
+          : 'দুঃখিত, আপনার অনুরোধের উপযুক্ত উত্তর তৈরি করা যায়নি। আবার চেষ্টা করুন।'),
       products: verifiedProducts,
     });
   } catch (error) {
@@ -281,21 +286,21 @@ ${JSON.stringify(menu)}
 
     if (error?.message === 'AI_NOT_CONFIGURED') {
       return jsonError(
-        'AI API key সেট করা হয়নি। Environment variables চেক করুন।',
+        'AI API key সেট করা হয়নি। Environment variables চেক করুন।',
         503
       );
     }
 
     if (error?.status === 429) {
       return jsonError(
-        'AI provider-এর rate limit শেষ হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।',
+        'AI provider-এর rate limit শেষ হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।',
         429
       );
     }
 
     if ([502, 503].includes(error?.status)) {
       return jsonError(
-        'AI provider সাময়িকভাবে unavailable। একটু পরে চেষ্টা করুন।',
+        'AI provider সাময়িকভাবে unavailable। একটু পরে চেষ্টা করুন।',
         503
       );
     }

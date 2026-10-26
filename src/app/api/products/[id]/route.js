@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import { connectDB } from '@/lib/mongodb';
 import Product from '@/models/Product';
 import { requireAdmin } from '@/lib/admin-guard';
+import { invalidateProducts } from '@/lib/products';
+import { normalizeDiscount } from '@/lib/pricing';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -62,6 +64,7 @@ export async function PATCH(request, { params }) {
       'name',
       'description',
       'price',
+      'discountPercent',
       'category',
       'image',
       'imagePublicId',
@@ -99,6 +102,19 @@ export async function PATCH(request, { params }) {
           { status: 400 }
         );
       }
+    }
+
+    if (updates.discountPercent !== undefined) {
+      const raw = Number(updates.discountPercent);
+
+      if (!Number.isFinite(raw) || raw < 0 || raw > 90) {
+        return NextResponse.json(
+          { message: 'Discount must be between 0 and 90 percent.' },
+          { status: 400 }
+        );
+      }
+
+      updates.discountPercent = normalizeDiscount(raw);
     }
 
     if (updates.category !== undefined) {
@@ -186,6 +202,8 @@ export async function PATCH(request, { params }) {
       );
     }
 
+    invalidateProducts();
+
     return NextResponse.json({
       success: true,
       message: 'Product updated successfully.',
@@ -230,6 +248,8 @@ export async function DELETE(request, { params }) {
         { status: 404 }
       );
     }
+
+    invalidateProducts();
 
     return NextResponse.json({
       success: true,

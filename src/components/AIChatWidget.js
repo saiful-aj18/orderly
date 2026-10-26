@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
@@ -8,9 +7,10 @@ import {
   PackageSearch, ShieldCheck, ShoppingCart, ArrowRight, Plus, Check
 } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
+import { getFinalPrice, hasDiscount } from '@/lib/pricing';
 
 const quickPrompts = [
-  'বাংলায় menu দেখাও',
+  'বাংলায় menu দেখাও',
   'Show me food under ৳300',
   'আজ কী খেতে পারি?',
   'Recommend a popular item',
@@ -18,7 +18,7 @@ const quickPrompts = [
 
 const welcome = {
   role: 'assistant',
-  content: 'আসসালামু আলাইকুম! আমি Orderly AI। 😊 বাংলায়, Banglish-এ অথবা English-এ লিখুন—menu, price বা খাবারের recommendation নিয়ে সাহায্য করব।',
+  content: 'আসসালামু আলাইকুম! আমি Orderly AI। 😊 বাংলায়, Banglish-এ অথবা English-এ লিখুন—menu, price বা খাবারের recommendation নিয়ে সাহায্য করব।',
   products: [],
 };
 
@@ -163,7 +163,7 @@ export default function AIChatWidget() {
         ...prev,
         {
           role: 'assistant',
-          content: 'এই browser-এ voice input support নেই। Chrome/Edge-এ microphone permission দিয়ে চেষ্টা করুন।',
+          content: 'এই browser-এ voice input support নেই। Chrome/Edge-এ microphone permission দিয়ে চেষ্টা করুন।',
           products: [],
         },
       ]);
@@ -181,7 +181,7 @@ export default function AIChatWidget() {
         ...prev,
         {
           role: 'assistant',
-          content: 'Voice input পাওয়া যায়নি। Microphone permission চেক করুন।',
+          content: 'Voice input পাওয়া যায়নি। Microphone permission চেক করুন।',
           products: [],
         },
       ]);
@@ -314,7 +314,7 @@ export default function AIChatWidget() {
           <input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="অর্ডারের সময় দেওয়া phone number"
+            placeholder="অর্ডারের সময় দেওয়া phone number"
             required
             maxLength={30}
             className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-orange-400"
@@ -369,8 +369,13 @@ export default function AIChatWidget() {
                               </p>
                             )}
                           </div>
-                          <span className="shrink-0 font-bold text-orange-600">
-                            ৳{product.price}
+                          <span className="shrink-0 text-right font-bold text-orange-600">
+                            ৳{getFinalPrice(product)}
+                            {hasDiscount(product) && (
+                              <span className="block text-[11px] font-medium text-slate-400 line-through">
+                                ৳{product.price}
+                              </span>
+                            )}
                           </span>
                         </div>
 
