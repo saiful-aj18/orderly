@@ -3,12 +3,9 @@
 /**
  * File: app/admin/products/page.js
  *
- * UI changes only:
- * - Own header, logout button and footer removed (now in <AdminShell />)
- * - Uses shared <AdminPageHeader /> so it matches the dashboard
- * - Product list is 2 columns on sm+ (content area is narrower with sidebar)
- * - Product card action row wraps on small screens
- * - Form section has scroll-mt so "#product-form" links land correctly
+ * - Shared <AdminShell /> sidebar + <AdminPageHeader />
+ * - New: Discount (%) field with live "Customers will pay" preview
+ * - New: product cards show final price, old price and -% label
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -24,11 +21,13 @@ import {
   X,
 } from 'lucide-react';
 import AdminShell, { AdminPageHeader } from '../AdminShell';
+import { getFinalPrice, hasDiscount, normalizeDiscount } from '@/lib/pricing';
 
 const emptyForm = {
   name: '',
   description: '',
   price: '',
+  discountPercent: '',
   category: 'Burgers',
   image: '',
   imagePublicId: '',
@@ -283,6 +282,9 @@ export default function AdminProductsPage() {
       name: product.name || '',
       description: product.description || '',
       price: String(product.price ?? ''),
+      discountPercent: product.discountPercent
+        ? String(product.discountPercent)
+        : '',
       category: product.category || 'Other',
       image: product.image || '',
       imagePublicId: product.imagePublicId || '',
@@ -327,6 +329,16 @@ export default function AdminProductsPage() {
       return;
     }
 
+    if (
+      form.discountPercent !== '' &&
+      (!Number.isFinite(Number(form.discountPercent)) ||
+        Number(form.discountPercent) < 0 ||
+        Number(form.discountPercent) > 90)
+    ) {
+      setError('Discount must be between 0 and 90 percent.');
+      return;
+    }
+
     if (!form.image) {
       setError('Please upload a product image before saving.');
       return;
@@ -349,6 +361,7 @@ export default function AdminProductsPage() {
           name: form.name.trim(),
           description: form.description.trim(),
           price: Number(form.price),
+          discountPercent: normalizeDiscount(form.discountPercent),
           category: form.category,
           image: form.image,
           imagePublicId: form.imagePublicId,
@@ -612,6 +625,44 @@ export default function AdminProductsPage() {
               </div>
             </div>
 
+            {/* Discount */}
+            <div>
+              <label
+                htmlFor="discountPercent"
+                className="mb-2 block text-sm font-bold"
+              >
+                Discount (%){' '}
+                <span className="font-normal text-stone-400">(optional)</span>
+              </label>
+              <input
+                id="discountPercent"
+                name="discountPercent"
+                type="number"
+                min="0"
+                max="90"
+                step="1"
+                inputMode="numeric"
+                value={form.discountPercent}
+                onChange={update}
+                className={inputClass}
+                placeholder="0 = no discount, e.g. 15"
+              />
+
+              {Number(form.price) > 0 &&
+                normalizeDiscount(form.discountPercent) > 0 && (
+                  <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                    Customers will pay ৳
+                    {getFinalPrice({
+                      price: Number(form.price),
+                      discountPercent: form.discountPercent,
+                    }).toLocaleString('en-BD')}{' '}
+                    <span className="font-normal text-emerald-700 line-through">
+                      ৳{Number(form.price).toLocaleString('en-BD')}
+                    </span>
+                  </p>
+                )}
+            </div>
+
             <div>
               <label
                 htmlFor="productImage"
@@ -817,9 +868,22 @@ export default function AdminProductsPage() {
                       </p>
 
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4">
-                        <p className="mt-4 text-xl font-black text-orange-700">
-                          ৳{Number(product.price).toLocaleString('en-BD')}
-                        </p>
+                        <div className="mt-4">
+                          <p className="text-xl font-black text-orange-700">
+                            ৳{getFinalPrice(product).toLocaleString('en-BD')}
+                          </p>
+
+                          {hasDiscount(product) && (
+                            <p className="text-xs font-semibold text-stone-400">
+                              <span className="line-through">
+                                ৳{Number(product.price).toLocaleString('en-BD')}
+                              </span>{' '}
+                              <span className="text-emerald-700">
+                                -{normalizeDiscount(product.discountPercent)}%
+                              </span>
+                            </p>
+                          )}
+                        </div>
 
                         <div className="mt-4 flex items-center gap-2">
                           <button
