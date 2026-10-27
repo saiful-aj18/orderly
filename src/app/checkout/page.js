@@ -13,9 +13,11 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { gsap } from 'gsap';
 import { useStore } from '@/components/StoreProvider';
+import { useLanguage } from '@/components/provider/languageproviders';
 
 export default function CheckoutPage() {
   const { cart, total, clearCart } = useStore();
+  const { t, formatNumber } = useLanguage();
   const pageRef = useRef(null);
 
   const [form, setForm] = useState({
@@ -70,8 +72,12 @@ export default function CheckoutPage() {
     if (error) setError('');
   };
 
+  // formatPrice (English digits) is used for the WhatsApp message the
+  // restaurant reads. displayPrice follows the selected language on screen.
   const formatPrice = (value) =>
     Number(value || 0).toLocaleString('en-BD');
+
+  const displayPrice = formatNumber;
 
   async function sendOrder(e) {
     e.preventDefault();
@@ -80,7 +86,7 @@ export default function CheckoutPage() {
     if (busy) return;
 
     if (!cart.length) {
-      setError('Your cart is empty. Add items before checkout.');
+      setError(t('errCartEmpty'));
       return;
     }
 
@@ -90,17 +96,17 @@ export default function CheckoutPage() {
     const notes = form.notes.trim();
 
     if (name.length < 2) {
-      setError('Please enter your full name.');
+      setError(t('errName'));
       return;
     }
 
     if (customerPhone.replace(/\D/g, '').length < 8) {
-      setError('Please enter a valid contact phone number.');
+      setError(t('errPhone'));
       return;
     }
 
     if (address.length < 5) {
-      setError('Please enter your complete delivery address.');
+      setError(t('errAddress'));
       return;
     }
 
@@ -109,9 +115,7 @@ export default function CheckoutPage() {
     ).replace(/\D/g, '');
 
     if (!whatsappNumber || whatsappNumber.includes('XXXXXXXXX')) {
-      setError(
-        'Please configure NEXT_PUBLIC_WHATSAPP_NUMBER in .env.local using the restaurant WhatsApp number with country code.'
-      );
+      setError(t('errWhatsappConfig'));
       return;
     }
 
@@ -119,9 +123,7 @@ export default function CheckoutPage() {
     const whatsappWindow = window.open('about:blank', '_blank');
 
     if (!whatsappWindow) {
-      setError(
-        'WhatsApp could not be opened. Allow pop-ups for this site and try again.'
-      );
+      setError(t('errPopup'));
       return;
     }
 
@@ -154,7 +156,7 @@ export default function CheckoutPage() {
 
       if (!response.ok || !result.success) {
         throw new Error(
-          result.message || 'Could not save your order. Please try again.'
+          result.message || t('errSaveOrder')
         );
       }
 
@@ -205,7 +207,7 @@ export default function CheckoutPage() {
       whatsappWindow.close();
 
       setError(
-        err.message || 'Could not process your order. Please try again.'
+        err.message || t('errProcessOrder')
       );
     } finally {
       setBusy(false);
@@ -238,20 +240,19 @@ export default function CheckoutPage() {
           className="mb-6 inline-flex min-h-10 items-center gap-2 rounded-full border border-stone-200 bg-white px-4 text-xs font-bold text-stone-600 transition hover:border-orange-300 hover:text-orange-700 sm:text-sm"
         >
           <span aria-hidden="true">←</span>
-          Back to cart
+          {t('backToCart')}
         </Link>
 
         <p className="text-[11px] font-black uppercase tracking-[0.22em] text-orange-700 sm:text-xs">
-          Almost there
+          {t('almostThere')}
         </p>
 
         <h1 className="mt-2 text-4xl font-black tracking-[-0.055em] text-stone-950 sm:text-5xl">
-          Checkout<span className="text-orange-600">.</span>
+          {t('checkout')}<span className="text-orange-600">.</span>
         </h1>
 
         <p className="mt-3 max-w-xl text-sm leading-6 text-stone-500 sm:text-base">
-          Add your contact and delivery details. We’ll prepare your order
-          message so the restaurant can confirm it on WhatsApp.
+          {t('checkoutIntro')}
         </p>
       </header>
 
@@ -265,18 +266,18 @@ export default function CheckoutPage() {
           </div>
 
           <h2 className="mt-5 text-xl font-black text-stone-950 sm:text-2xl">
-            Your cart is empty.
+            {t('emptyCart')}
           </h2>
 
           <p className="mt-2 text-sm leading-6 text-stone-500">
-            Add something delicious from our menu to get started.
+            {t('addSomethingDelicious')}
           </p>
 
           <Link
             href="/#menu"
             className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-stone-950 px-6 py-3 text-sm font-extrabold text-white transition hover:bg-orange-700"
           >
-            Browse menu
+            {t('browseMenu')}
             <span aria-hidden="true">→</span>
           </Link>
         </section>
@@ -290,15 +291,15 @@ export default function CheckoutPage() {
           >
             <div className="mb-6 border-b border-stone-100 pb-5">
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-700 sm:text-xs">
-                Delivery information
+                {t('deliveryInformation')}
               </p>
 
               <h2 className="mt-2 text-xl font-black tracking-tight text-stone-950 sm:text-2xl">
-                Where should we deliver?
+                {t('whereDeliver')}
               </h2>
 
               <p className="mt-2 text-sm leading-6 text-stone-500">
-                Make sure your phone number and address are correct.
+                {t('checkPhoneAddress')}
               </p>
             </div>
 
@@ -307,7 +308,7 @@ export default function CheckoutPage() {
                 className="mb-2 block text-sm font-bold text-stone-800"
                 htmlFor="name"
               >
-                Full name <span className="text-orange-600">*</span>
+                {t('customerName')} <span className="text-orange-600">*</span>
               </label>
 
               <input
@@ -320,7 +321,7 @@ export default function CheckoutPage() {
                 maxLength={100}
                 value={form.name}
                 onChange={update}
-                placeholder="Enter your full name"
+                placeholder={t('namePlaceholder')}
                 className="min-h-12 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-4 text-sm outline-none transition placeholder:text-stone-400 hover:border-stone-300 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
               />
             </div>
@@ -330,7 +331,7 @@ export default function CheckoutPage() {
                 className="mb-2 block text-sm font-bold text-stone-800"
                 htmlFor="phone"
               >
-                Contact phone number{' '}
+                {t('contactPhone')}{' '}
                 <span className="text-orange-600">*</span>
               </label>
 
@@ -355,7 +356,7 @@ export default function CheckoutPage() {
                 className="mb-2 block text-sm font-bold text-stone-800"
                 htmlFor="address"
               >
-                Delivery address{' '}
+                {t('deliveryAddress')}{' '}
                 <span className="text-orange-600">*</span>
               </label>
 
@@ -369,7 +370,7 @@ export default function CheckoutPage() {
                 rows={3}
                 value={form.address}
                 onChange={update}
-                placeholder="House, road, area and city"
+                placeholder={t('addressPlaceholder')}
                 className="w-full resize-y rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-stone-400 hover:border-stone-300 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
               />
             </div>
@@ -379,8 +380,10 @@ export default function CheckoutPage() {
                 className="mb-2 block text-sm font-bold text-stone-800"
                 htmlFor="notes"
               >
-                Order notes{' '}
-                <span className="font-normal text-stone-400">(optional)</span>
+                {t('orderNotesLabel')}{' '}
+                <span className="font-normal text-stone-400">
+                  {t('optional')}
+                </span>
               </label>
 
               <textarea
@@ -390,7 +393,7 @@ export default function CheckoutPage() {
                 maxLength={500}
                 value={form.notes}
                 onChange={update}
-                placeholder="Less spicy, no onions, extra sauce..."
+                placeholder={t('notesPlaceholder')}
                 className="w-full resize-y rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-stone-400 hover:border-stone-300 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
               />
 
@@ -423,30 +426,28 @@ export default function CheckoutPage() {
                     aria-hidden="true"
                     className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
                   />
-                  Saving order...
+                  {t('savingOrder')}
                 </>
               ) : (
                 <>
                   <span aria-hidden="true">↗</span>
-                  Send order on WhatsApp
+                  {t('sendOrderWhatsapp')}
                 </>
               )}
             </button>
 
             <p className="text-center text-xs leading-5 text-stone-400">
-              WhatsApp will open with your order details. Your order is not
-              confirmed until the restaurant replies.
+              {t('whatsappNote')}
             </p>
 
             {orderSent && savedOrderId && (
               <div className="space-y-3 rounded-2xl border border-green-200 bg-green-50 p-4">
                 <p className="text-sm font-bold text-green-800">
-                  Order saved successfully!
+                  {t('orderSaved')}
                 </p>
 
                 <p className="text-xs leading-5 text-green-700">
-                  Your order ID is {savedOrderId}. Send the prepared message
-                  in WhatsApp first, then return here to clear your cart.
+                  {t('orderIdMessage', { id: savedOrderId })}
                 </p>
 
                 <button
@@ -454,7 +455,7 @@ export default function CheckoutPage() {
                   onClick={confirmSentAndClearCart}
                   className="min-h-12 w-full rounded-full bg-green-700 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-green-800"
                 >
-                  I've sent my order — Clear cart
+                  {t('clearCartButton')}
                 </button>
               </div>
             )}
@@ -468,16 +469,16 @@ export default function CheckoutPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-300 sm:text-xs">
-                  Your selection
+                  {t('yourSelection')}
                 </p>
 
                 <h2 className="mt-2 text-xl font-black sm:text-2xl">
-                  Order summary
+                  {t('orderSummary')}
                 </h2>
               </div>
 
               <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-stone-200">
-                {itemCount} {itemCount === 1 ? 'item' : 'items'}
+                {formatNumber(itemCount)} {itemCount === 1 ? t('item') : t('items')}
               </span>
             </div>
 
@@ -493,13 +494,16 @@ export default function CheckoutPage() {
                     </p>
 
                     <p className="mt-1 text-xs text-stone-400">
-                      Qty: {item.quantity} × ৳{formatPrice(item.price)}
+                      {t('qtyLine', {
+                        qty: formatNumber(item.quantity),
+                        price: displayPrice(item.price),
+                      })}
                     </p>
                   </div>
 
                   <span className="shrink-0 font-bold tabular-nums text-white">
                     ৳
-                    {formatPrice(
+                    {displayPrice(
                       Number(item.price || 0) * Number(item.quantity || 0)
                     )}
                   </span>
@@ -510,31 +514,31 @@ export default function CheckoutPage() {
             <div className="my-5 border-t border-dashed border-white/15" />
 
             <div className="flex items-center justify-between gap-3 text-sm text-stone-300">
-              <span>Subtotal</span>
+              <span>{t('subtotal')}</span>
               <span className="font-bold tabular-nums">
-                ৳{formatPrice(total)}
+                ৳{displayPrice(total)}
               </span>
             </div>
 
             <div className="mt-3 flex items-start justify-between gap-3 text-sm text-stone-400">
-              <span>Delivery</span>
+              <span>{t('delivery')}</span>
               <span className="max-w-[60%] text-right text-xs leading-5">
-                Confirmed by restaurant
+                {t('confirmedByRestaurant')}
               </span>
             </div>
 
             <div className="my-5 border-t border-white/15" />
 
             <div className="flex items-center justify-between gap-3">
-              <span className="font-extrabold">Subtotal</span>
+              <span className="font-extrabold">{t('subtotal')}</span>
 
               <span className="text-2xl font-black tracking-tight tabular-nums">
-                ৳{formatPrice(total)}
+                ৳{displayPrice(total)}
               </span>
             </div>
 
             <p className="mt-3 text-xs leading-5 text-stone-400">
-              Delivery charges, if applicable, are not included yet.
+              {t('deliveryNotIncluded')}
             </p>
 
             <Link
@@ -542,7 +546,7 @@ export default function CheckoutPage() {
               className="mt-6 inline-flex min-h-10 items-center gap-2 text-sm font-bold text-orange-300 transition hover:text-orange-200"
             >
               <span aria-hidden="true">←</span>
-              Edit your cart
+              {t('editCart')}
             </Link>
           </aside>
         </div>
