@@ -13,9 +13,11 @@ import { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { gsap } from 'gsap';
 import { useStore } from '@/components/StoreProvider';
+import { useLanguage } from '@/components/provider/languageproviders';
 
 export default function CartPage() {
   const { cart, changeQuantity, removeFromCart, total } = useStore();
+  const { t, formatNumber } = useLanguage();
   const pageRef = useRef(null);
   const itemsRef = useRef(null);
 
@@ -77,8 +79,13 @@ export default function CartPage() {
     [removeFromCart]
   );
 
-  const formatPrice = (value) =>
-    Number(value || 0).toLocaleString('en-BD');
+  // Bangla digits in Bangla mode, same as before in English.
+  const formatPrice = formatNumber;
+
+  const cartCount = cart.reduce(
+    (sum, item) => sum + Number(item.quantity || 0),
+    0
+  );
 
   return (
     <main
@@ -92,33 +99,28 @@ export default function CartPage() {
           className="mb-6 inline-flex min-h-10 items-center gap-2 rounded-full border border-stone-200 bg-white px-4 text-xs font-bold text-stone-600 transition hover:border-orange-300 hover:text-orange-700 sm:text-sm"
         >
           <span aria-hidden="true">←</span>
-          Back to menu
+          {t('backToMenu')}
         </Link>
 
         <p className="text-[11px] font-black uppercase tracking-[0.22em] text-orange-700 sm:text-xs">
-          Your selection
+          {t('yourSelection')}
         </p>
 
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
           <h1 className="text-4xl font-black tracking-[-0.055em] text-stone-950 sm:text-5xl">
-            Your cart<span className="text-orange-600">.</span>
+            {t('cartHeading')}<span className="text-orange-600">.</span>
           </h1>
 
           {cart.length > 0 && (
             <span className="rounded-full bg-orange-50 px-3.5 py-2 text-xs font-extrabold text-orange-800 sm:text-sm">
-              {cart.reduce((sum, item) => sum + Number(item.quantity || 0), 0)}{' '}
-              {cart.reduce(
-                (sum, item) => sum + Number(item.quantity || 0),
-                0
-              ) === 1
-                ? 'item'
-                : 'items'}
+              {formatNumber(cartCount)}{' '}
+              {cartCount === 1 ? t('item') : t('items')}
             </span>
           )}
         </div>
 
         <p className="mt-3 max-w-lg text-sm leading-6 text-stone-500 sm:text-base">
-          Good food starts here. Review your selection before placing your order.
+          {t('cartIntro')}
         </p>
       </header>
 
@@ -133,18 +135,18 @@ export default function CartPage() {
           </div>
 
           <h2 className="mt-5 text-xl font-black tracking-tight text-stone-900 sm:text-2xl">
-            Your cart is taking a break.
+            {t('cartEmptyTitle')}
           </h2>
 
           <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-stone-500">
-            Nothing here just yet. Explore the menu and add something delicious.
+            {t('cartEmptyText')}
           </p>
 
           <Link
             href="/#menu"
             className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-stone-950 px-6 py-3 text-sm font-extrabold text-white transition hover:bg-orange-700"
           >
-            Explore the menu
+            {t('exploreMenu')}
             <span aria-hidden="true">→</span>
           </Link>
         </section>
@@ -153,7 +155,7 @@ export default function CartPage() {
           {/* Cart items */}
           <section
             ref={itemsRef}
-            aria-label="Cart items"
+            aria-label={t('cartItems')}
             className="min-w-0 space-y-3 sm:space-y-4"
           >
             {cart.map((item) => (
@@ -164,7 +166,7 @@ export default function CartPage() {
                 <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-stone-100 sm:h-32 sm:w-32 sm:rounded-2xl">
                   <img
                     src={item.image || '/images/placeholder-food.png'}
-                    alt={item.name || 'Food item'}
+                    alt={item.name || t('foodItemAlt')}
                     loading="lazy"
                     decoding="async"
                     className="h-full w-full object-cover"
@@ -179,7 +181,7 @@ export default function CartPage() {
                       </h2>
 
                       <p className="mt-1.5 text-xs text-stone-500 sm:text-sm">
-                        ৳{formatPrice(item.price)} each
+                        {t('priceEach', { price: formatPrice(item.price) })}
                       </p>
                     </div>
 
@@ -188,11 +190,11 @@ export default function CartPage() {
                       onClick={(e) =>
                         animateRemove(item._id, e.currentTarget.closest('article'))
                       }
-                      aria-label={`Remove ${item.name} from cart`}
+                      aria-label={t('removeFromCart', { name: item.name })}
                       className="shrink-0 rounded-full px-2 py-1.5 text-xs font-bold text-stone-400 transition hover:bg-red-50 hover:text-red-600 sm:px-3"
                     >
                       <span className="sm:hidden" aria-hidden="true">×</span>
-                      <span className="hidden sm:inline">Remove</span>
+                      <span className="hidden sm:inline">{t('remove')}</span>
                     </button>
                   </div>
 
@@ -200,11 +202,11 @@ export default function CartPage() {
                     {/* Quantity selector */}
                     <div
                       className="inline-flex min-h-9 items-center gap-2 rounded-full border border-stone-200 bg-stone-50/70 p-1 sm:gap-3"
-                      aria-label={`Quantity for ${item.name}`}
+                      aria-label={t('quantityFor', { name: item.name })}
                     >
                       <button
                         type="button"
-                        aria-label={`Decrease ${item.name} quantity`}
+                        aria-label={t('decreaseQty', { name: item.name })}
                         onClick={() =>
                           changeQuantity(item._id, item.quantity - 1)
                         }
@@ -222,7 +224,7 @@ export default function CartPage() {
 
                       <button
                         type="button"
-                        aria-label={`Increase ${item.name} quantity`}
+                        aria-label={t('increaseQty', { name: item.name })}
                         onClick={() =>
                           changeQuantity(item._id, item.quantity + 1)
                         }
@@ -248,7 +250,7 @@ export default function CartPage() {
               className="inline-flex min-h-11 items-center gap-2 px-1 text-sm font-bold text-stone-500 transition hover:text-orange-700"
             >
               <span aria-hidden="true">＋</span>
-              Add more items
+              {t('addMoreItems')}
             </Link>
           </section>
 
@@ -258,25 +260,25 @@ export default function CartPage() {
             className="h-fit rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7 lg:sticky lg:top-28"
           >
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-700 sm:text-xs">
-              Almost there
+              {t('almostThere')}
             </p>
 
             <h2 className="mt-2 text-xl font-black tracking-tight text-stone-950 sm:text-2xl">
-              Order summary
+              {t('orderSummary')}
             </h2>
 
             <div className="mt-6 space-y-4">
               <div className="flex items-center justify-between gap-4 text-sm text-stone-500">
-                <span>Subtotal</span>
+                <span>{t('subtotal')}</span>
                 <span className="font-bold tabular-nums text-stone-800">
                   ৳{formatPrice(total)}
                 </span>
               </div>
 
               <div className="flex items-start justify-between gap-4 text-sm text-stone-500">
-                <span>Delivery fee</span>
+                <span>{t('deliveryFee')}</span>
                 <span className="max-w-[55%] text-right text-xs leading-5">
-                  Confirmed during checkout
+                  {t('confirmedDuringCheckout')}
                 </span>
               </div>
             </div>
@@ -285,7 +287,7 @@ export default function CartPage() {
 
             <div className="flex items-center justify-between gap-4">
               <span className="text-base font-extrabold text-stone-900">
-                Subtotal
+                {t('subtotal')}
               </span>
 
               <span className="text-2xl font-black tracking-tight text-stone-950 tabular-nums">
@@ -294,20 +296,20 @@ export default function CartPage() {
             </div>
 
             <p className="mt-2 text-xs leading-5 text-stone-400">
-              Delivery charges, if applicable, are not included yet.
+              {t('deliveryNotIncluded')}
             </p>
 
             <Link
               href="/checkout"
               className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-orange-600 px-5 py-3.5 text-center text-sm font-extrabold text-white transition duration-200 hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/25 active:scale-[0.99]"
             >
-              Continue to checkout
+              {t('continueToCheckout')}
               <span aria-hidden="true">→</span>
             </Link>
 
             <div className="mt-4 flex items-center justify-center gap-2 text-xs text-stone-400">
               <span aria-hidden="true">✓</span>
-              <span>Review your details before ordering</span>
+              <span>{t('reviewDetails')}</span>
             </div>
           </aside>
         </div>

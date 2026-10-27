@@ -17,12 +17,14 @@ import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ProductCard from '@/components/ProductCard';
+import { useLanguage } from '@/components/provider/languageproviders';
 import StoreMap from '@/components/StoreMap';
 import { optimizeImage } from '@/lib/image';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 export default function HomeClient({ initialProducts = null }) {
+  const { t } = useLanguage();
   const pageRef = useRef(null);
 
   const [products, setProducts] = useState(initialProducts || []);
@@ -237,7 +239,7 @@ export default function HomeClient({ initialProducts = null }) {
               "
             >
               <span className="h-2 w-2 shrink-0 rounded-full bg-green-400" />
-              Fresh from our kitchen
+              {t('freshFromKitchen')}
             </span>
 
             <h1
@@ -251,9 +253,9 @@ export default function HomeClient({ initialProducts = null }) {
                 lg:text-7xl
               "
             >
-              Big cravings.
+              {t('heroTitle1')}
               <br />
-              <span className="text-orange-400">Bigger flavour.</span>
+              <span className="text-orange-400">{t('heroTitle2')}</span>
             </h1>
 
             <p
@@ -265,8 +267,7 @@ export default function HomeClient({ initialProducts = null }) {
                 md:text-lg
               "
             >
-              Burgers stacked high, pizza pulled fresh and sides worth
-              sharing. Pick your favourites and order in a few taps.
+              {t('heroDescription')}
             </p>
 
             {/* Hero buttons */}
@@ -290,7 +291,7 @@ export default function HomeClient({ initialProducts = null }) {
                   active:scale-[.98] sm:px-6
                 "
               >
-                Explore the menu
+                {t('exploreMenu')}
                 <span className="ml-2" aria-hidden="true">
                   ↘
                 </span>
@@ -310,7 +311,7 @@ export default function HomeClient({ initialProducts = null }) {
                   active:scale-[.98] sm:px-6
                 "
               >
-                Build your order
+                {t('buildOrder')}
               </Link>
             </div>
 
@@ -323,9 +324,9 @@ export default function HomeClient({ initialProducts = null }) {
               "
             >
               {[
-                ['Fresh', 'Made to order'],
-                ['Easy', 'WhatsApp checkout'],
-                ['Local', 'Made for your area'],
+                [t('statFresh'), t('madeToOrder')],
+                [t('statEasy'), t('whatsappCheckout')],
+                [t('statLocal'), t('madeForArea')],
               ].map(([title, description]) => (
                 <div key={title} data-hero-stat className="min-w-0">
                   <p className="text-base font-black sm:text-xl">{title}</p>
@@ -368,7 +369,7 @@ export default function HomeClient({ initialProducts = null }) {
                   900
                 )}
                 decoding="async"
-                alt="Freshly prepared burger and fries"
+                alt={t('heroImageAlt')}
                 fetchPriority="high"
                 className="
                   relative z-10 block w-full
@@ -400,11 +401,11 @@ export default function HomeClient({ initialProducts = null }) {
                     sm:text-[10px]
                   "
                 >
-                  Today’s mood
+                  {t('todaysMood')}
                 </p>
 
                 <p className="mt-1 text-xs font-black sm:text-base">
-                  Hot. Fresh. Delicious. ✦
+                  {t('moodText')}
                 </p>
               </div>
             </div>
@@ -438,7 +439,7 @@ export default function HomeClient({ initialProducts = null }) {
                 sm:text-xs sm:tracking-[.24em]
               "
             >
-              Made for your cravings
+              {t('menuEyebrow')}
             </p>
 
             <h2
@@ -448,23 +449,23 @@ export default function HomeClient({ initialProducts = null }) {
                 sm:text-4xl md:text-5xl
               "
             >
-              The crowd favourites.
+              {t('crowdFavourites')}
             </h2>
 
             <p className="mt-3 max-w-xl text-sm leading-6 text-stone-600 sm:text-base">
-              Find your next favourite, from crispy burgers to cheesy pizza.
+              {t('menuDescription')}
             </p>
           </div>
 
           {/* Search */}
           <label className="block w-full md:max-w-xs">
-            <span className="sr-only">Search menu</span>
+            <span className="sr-only">{t('searchMenuLabel')}</span>
 
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search burgers, pizza..."
+              placeholder={t('searchMenu')}
               className="
                 min-h-12 w-full rounded-full
                 border border-stone-200
@@ -482,7 +483,7 @@ export default function HomeClient({ initialProducts = null }) {
         {/* Category filters (scrollbar hidden) */}
         <div
           role="group"
-          aria-label="Filter products by category"
+          aria-label={t('filterByCategory')}
           className="
             -mx-4 mt-6 flex gap-2
             overflow-x-auto px-4 pb-3
@@ -509,7 +510,7 @@ export default function HomeClient({ initialProducts = null }) {
                 }
               `}
             >
-              {item}
+              {item === 'All' ? t('all') : item}
             </button>
           ))}
         </div>
@@ -525,20 +526,20 @@ export default function HomeClient({ initialProducts = null }) {
               text-sm text-red-700
             "
           >
-            {error}
+            {error === 'Unable to load menu.' ? t('menuLoadError') : error}
 
             <button
               type="button"
               onClick={() => window.location.reload()}
               className="ml-3 font-bold underline underline-offset-4"
             >
-              Try again
+              {t('tryAgain')}
             </button>
           </div>
         ) : loading ? (
           <div
             role="status"
-            aria-label="Loading menu"
+            aria-label={t('loadingMenu')}
             className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3"
           >
             {Array.from({ length: 6 }).map((_, index) => (
@@ -584,7 +585,7 @@ export default function HomeClient({ initialProducts = null }) {
               text-sm text-stone-500 sm:p-10
             "
           >
-            No items match your search.
+            {t('noProducts')}
           </div>
         )}
       </section>
@@ -615,7 +616,7 @@ export default function HomeClient({ initialProducts = null }) {
                 sm:text-xs sm:tracking-[.24em]
               "
             >
-              Good food, no fuss
+              {t('goodFood')}
             </p>
 
             <h2
@@ -625,12 +626,11 @@ export default function HomeClient({ initialProducts = null }) {
                 sm:text-3xl md:text-4xl
               "
             >
-              Your favourites are only a few taps away.
+              {t('orderMessage')}
             </h2>
 
             <p className="mt-3 max-w-xl text-sm leading-7 text-stone-600 sm:text-base">
-              Add what you love to your cart, share your delivery details and
-              send your order directly to our WhatsApp.
+              {t('orderDescription')}
             </p>
           </div>
 
@@ -646,7 +646,7 @@ export default function HomeClient({ initialProducts = null }) {
               md:w-auto
             "
           >
-            Start your order ↗
+            {t('startOrder')} ↗
           </Link>
         </div>
       </section>

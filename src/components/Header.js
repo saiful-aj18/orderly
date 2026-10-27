@@ -6,6 +6,7 @@
  * - Admin check via /api/admin/me -> "Dashboard" link for admins only
  * - New: "Find us" link (scrolls to the store map)
  * - Escape key closes the mobile menu
+ * - Bangla / English language switcher (all text uses t())
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -13,10 +14,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { gsap } from 'gsap';
 import { useStore } from '@/components/StoreProvider';
+import { useLanguage } from '@/components/provider/languageproviders';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 
 export default function Header() {
   const pathname = usePathname();
   const { itemCount } = useStore();
+  const { t, formatNumber } = useLanguage();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -167,7 +171,7 @@ export default function Header() {
         <Link
           href="/"
           onClick={closeMenu}
-          aria-label={`${name} home`}
+          aria-label={`${name} ${t('home')}`}
           className="group flex min-w-0 items-center gap-2.5 sm:gap-3"
         >
           <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-white/20 bg-gradient-to-br from-orange-500 via-orange-600 to-orange-700 text-lg font-black text-white shadow-[0_7px_22px_rgba(234,88,12,0.22)] transition duration-300 group-hover:-rotate-3 group-hover:scale-105 sm:h-11 sm:w-11">
@@ -181,43 +185,47 @@ export default function Header() {
             </span>
 
             <span className="mt-0.5 block truncate text-[9px] font-bold uppercase tracking-[0.16em] text-stone-500 sm:text-[10px] sm:tracking-[0.22em]">
-              Good food, good mood
+              {t('brandTagline')}
             </span>
           </span>
         </Link>
 
         {/* Desktop navigation */}
         <nav
-          aria-label="Main navigation"
+          aria-label={t('mainNavigation')}
           className="hidden items-center gap-1 rounded-full border border-stone-200/70 bg-stone-100/70 p-1.5 sm:flex md:gap-2"
         >
           <Link href="/#menu" className={navLinkClass}>
-            Menu
+            {t('menu')}
           </Link>
 
           <Link href="/#story" className={navLinkClass}>
-            Our story
+            {t('story')}
           </Link>
 
           <Link href="/#visit" className={navLinkClass}>
-            Find us
+            {t('findUs')}
           </Link>
 
           {/* Admin only */}
           {isAdmin && (
             <Link href="/admin" className={dashboardLinkClass}>
               {dashboardIcon}
-              Dashboard
+              {t('dashboard')}
             </Link>
           )}
         </nav>
 
-        {/* Cart and mobile menu button */}
+        {/* Language switcher, cart and mobile menu button */}
         <div className="flex shrink-0 items-center gap-2">
+          <LanguageSwitcher className="min-h-10 px-2.5 text-xs sm:px-3 sm:text-sm" />
+
           <Link
             href="/cart"
-            aria-label={`Shopping cart, ${itemCount} items`}
-            title="Shopping cart"
+            aria-label={`${t('shoppingCart')}, ${itemCount} ${
+              itemCount === 1 ? t('item') : t('items')
+            }`}
+            title={t('shoppingCart')}
             className={`group relative ${iconButtonClass}`}
           >
             <svg
@@ -236,7 +244,7 @@ export default function Header() {
 
             {itemCount > 0 && (
               <span className="absolute -right-1 -top-1 grid h-[19px] min-w-[19px] place-items-center rounded-full border-2 border-[#faf8f5] bg-orange-600 px-1 text-[10px] font-black leading-none text-white shadow-sm">
-                {itemCount > 99 ? '99+' : itemCount}
+                {itemCount > 99 ? '99+' : formatNumber(itemCount)}
               </span>
             )}
           </Link>
@@ -244,9 +252,7 @@ export default function Header() {
           <button
             type="button"
             onClick={toggleMenu}
-            aria-label={
-              menuOpen ? 'Close navigation menu' : 'Open navigation menu'
-            }
+            aria-label={menuOpen ? t('closeNavMenu') : t('openNavMenu')}
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             className={`sm:hidden ${iconButtonClass}`}
@@ -278,7 +284,7 @@ export default function Header() {
           className="mx-auto mt-2 max-w-7xl rounded-3xl border border-stone-200/70 bg-[#faf8f5]/95 p-3 shadow-[0_18px_40px_-16px_rgba(30,20,10,0.4)] backdrop-blur-xl sm:hidden"
         >
           <nav
-            aria-label="Mobile navigation"
+            aria-label={t('mobileNavigation')}
             className="flex flex-col gap-2"
           >
             <Link
@@ -287,7 +293,7 @@ export default function Header() {
               onClick={closeMenu}
               className={mobileLinkClass}
             >
-              Explore menu
+              {t('exploreMenu')}
               <span aria-hidden="true" className="text-lg text-orange-600">
                 ↗
               </span>
@@ -299,7 +305,7 @@ export default function Header() {
               onClick={closeMenu}
               className={mobileLinkClass}
             >
-              Our story
+              {t('story')}
               <span aria-hidden="true" className="text-lg text-stone-500">
                 →
               </span>
@@ -311,7 +317,7 @@ export default function Header() {
               onClick={closeMenu}
               className={mobileLinkClass}
             >
-              Find us
+              {t('findUs')}
               <span aria-hidden="true" className="text-lg text-stone-500">
                 →
               </span>
@@ -327,7 +333,7 @@ export default function Header() {
               >
                 <span className="flex items-center gap-3">
                   {dashboardIcon}
-                  Dashboard
+                  {t('dashboard')}
                 </span>
                 <span aria-hidden="true" className="text-lg">
                   ↗
@@ -355,13 +361,18 @@ export default function Header() {
                   <path d="M5 8h14l1 12H4L5 8Z" />
                   <path d="M9 9V6a3 3 0 0 1 6 0v3" />
                 </svg>
-                Your cart
+                {t('yourCart')}
               </span>
 
               <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs">
-                {itemCount} {itemCount === 1 ? 'item' : 'items'}
+                {formatNumber(itemCount)} {itemCount === 1 ? t('item') : t('items')}
               </span>
             </Link>
+
+            {/* Language switcher inside the mobile menu */}
+            <div data-menu-item className="flex justify-center py-1">
+              <LanguageSwitcher className="min-h-11 w-full justify-center px-4 text-sm" />
+            </div>
           </nav>
         </div>
       )}
