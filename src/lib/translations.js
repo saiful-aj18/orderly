@@ -239,7 +239,7 @@ export const translations = {
     loading: 'লোড হচ্ছে...',
 
     /* ---------- Header ---------- */
-    brandTagline: 'ভালো খাবার, ভালো মেজাজ',
+    brandTagline: 'পেট শান্তি , দুনিয়া শান্তি',
     findUs: 'আমাদের খুঁজুন',
     dashboard: 'ড্যাশবোর্ড',
     mainNavigation: 'মূল নেভিগেশন',
@@ -257,18 +257,18 @@ export const translations = {
 
     /* ---------- Home: hero ---------- */
     searchMenu: 'বার্গার, পিৎজা খুঁজুন...',
-    freshFromKitchen: 'আমাদের রান্নাঘর থেকে টাটকা খাবার',
+    freshFromKitchen: 'আমাদের কিচেন থেকে টাটকা খাবার',
     heroTitle1: 'ক্ষুধা যখন',
     heroTitle2: 'স্বাদের উৎসব।',
     heroDescription:
       'মজাদার বার্গার, টাটকা পিৎজা আর মুখরোচক সাইডস। পছন্দের খাবার বেছে নিন, অর্ডার করুন কয়েকটি ট্যাপেই।',
     exploreMenu: 'মেনু দেখুন',
     buildOrder: 'অর্ডার তৈরি করুন',
-    statFresh: 'টাটকা',
+    statFresh: 'ফ্রেশ',
     madeToOrder: 'অর্ডার অনুযায়ী তৈরি',
     statEasy: 'সহজ',
     whatsappCheckout: 'হোয়াটসঅ্যাপে অর্ডার',
-    statLocal: 'স্থানীয়',
+    statLocal: 'লোকাল',
     madeForArea: 'আপনার এলাকার জন্য',
     heroImageAlt: 'টাটকা তৈরি বার্গার ও ফ্রাইস',
     todaysMood: 'আজকের মেজাজ',
@@ -300,13 +300,13 @@ export const translations = {
     /* ---------- Product card ---------- */
     currentlyUnavailable: 'এখন পাওয়া যাচ্ছে না',
     unavailable: 'পাওয়া যাচ্ছে না',
-    addToOrder: 'অর্ডারে যোগ করুন',
+    addToOrder: 'অর্ডার করুন',
     defaultDescription: 'টাটকা তৈরি, উপভোগের জন্য প্রস্তুত।',
     foodProductAlt: 'খাবার',
 
     /* ---------- Store map ---------- */
     storeLocation: 'দোকানের অবস্থান',
-    visitUs: 'আমাদের দোকানে আসুন',
+    visitUs: 'আমাদের রেস্টুরেন্টে আসুন',
     findKitchen: 'আমাদের কিচেন খুঁজে নিন।',
     pickupText:
       'নিজে এসে অর্ডার নিতে চান? চলে আসুন, অথবা এক ট্যাপেই রুট দেখে নিন।',
