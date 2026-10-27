@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import StoreMap from '@/components/StoreMap';
 import ProductCard from '@/components/ProductCard';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -575,6 +576,10 @@ export default function HomePage() {
           </div>
         )}
       </section>
+
+        
+			<StoreMap />
+
 
       {/* ================= STORY / CTA SECTION ================= */}
       <section
