@@ -7,12 +7,16 @@ import Order from '@/models/Order';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const allowedStatuses = [
-  'pending',
-  'confirmed',
-  'completed',
-  'cancelled',
-];
+const allowedStatuses = ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery', 'delivered', 'completed', 'cancelled', 'rejected'];
+const allowedTransitions = {
+  pending: ['confirmed', 'rejected', 'cancelled'],
+  confirmed: ['preparing', 'cancelled'],
+  preparing: ['ready', 'cancelled'],
+  ready: ['out_for_delivery', 'delivered', 'cancelled'],
+  out_for_delivery: ['delivered', 'cancelled'],
+  delivered: ['completed'],
+  completed: [], cancelled: [], rejected: [],
+};
 
 export async function PATCH(request, { params }) {
   try {
@@ -39,18 +43,20 @@ export async function PATCH(request, { params }) {
 
     await connectDB();
 
-    const order = await Order.findByIdAndUpdate(
-      id,
-      { $set: { status } },
-      { new: true, runValidators: true }
-    );
-
+    const order = await Order.findById(id);
     if (!order) {
-      return NextResponse.json(
-        { message: 'Order not found.' },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: 'Order not found.' }, { status: 404 });
     }
+    if (order.status !== status && !allowedTransitions[order.status]?.includes(status)) {
+      return NextResponse.json({ message: `Cannot change order from ${order.status} to ${status}.` }, { status: 409 });
+    }
+    if (order.status !== status) {
+      order.status = status;
+      order.statusHistory.push({ status, changedAt: new Date(), changedBy: 'admin' });
+      if (status === 'delivered' || status === 'completed') order.deliveryTimestamps.deliveredAt = new Date();
+      await order.save();
+    }
+
 
     return NextResponse.json({
       success: true,
@@ -58,6 +64,7 @@ export async function PATCH(request, { params }) {
       order: {
         _id: String(order._id),
         status: order.status,
+        orderNumber: order.orderNumber,
       },
     });
   } catch (error) {

@@ -5,6 +5,9 @@ import Product from '@/models/Product';
 import Order from '@/models/Order';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getFinalPrice } from '@/lib/pricing';
+import { cookies } from 'next/headers';
+import Customer from '@/models/Customer';
+import { verifyCustomerToken } from '@/lib/customer-auth';
 
 export async function POST(request) {
   try {
@@ -65,6 +68,10 @@ export async function POST(request) {
     }
 
     const { customer, items } = body;
+    // Public checkout accepts only website-originated delivery orders.
+    // Order source, payment status, and prices are set by the server.
+    const orderType = ['delivery', 'takeaway', 'dine-in'].includes(body.orderType) ? body.orderType : 'delivery';
+    const paymentMethod = body.paymentMethod === 'sslcommerz' ? 'sslcommerz' : 'cod';
 
     if (
       !customer ||
@@ -236,10 +243,13 @@ export async function POST(request) {
       quantity: quantities.get(String(product._id)),
     }));
 
-    const total = orderItems.reduce(
+    const subtotal = orderItems.reduce(
       (sum, item) => sum + item.price * item.quantity,
       0
     );
+    const configuredDeliveryFee = Number(process.env.DELIVERY_FEE || 0);
+    const deliveryFee = orderType === 'delivery' && Number.isFinite(configuredDeliveryFee) && configuredDeliveryFee >= 0 ? configuredDeliveryFee : 0;
+    const total = subtotal + deliveryFee;
 
     if (!Number.isFinite(total) || total < 0) {
       return NextResponse.json(
@@ -248,7 +258,14 @@ export async function POST(request) {
       );
     }
 
+    // Associate the order with the signed-in customer when a valid session exists.
+    // Guest checkout remains available.
+    const cookieStore = await cookies();
+    const customerSession = await verifyCustomerToken(cookieStore.get('orderly_customer')?.value);
+    const account = customerSession ? await Customer.findOne({ _id: customerSession.sub, isActive: true }).select('_id').lean() : null;
+
     const order = await Order.create({
+      customerId: account?._id || null,
       customer: {
         name,
         phone,
@@ -259,7 +276,13 @@ export async function POST(request) {
             : '',
       },
       items: orderItems,
+      subtotal,
+      deliveryFee,
       total,
+      orderType,
+      paymentMethod,
+      paymentStatus: 'pending',
+      source: 'website',
       status: 'pending',
     });
 
@@ -267,7 +290,10 @@ export async function POST(request) {
       {
         success: true,
         orderId: order._id,
+        orderNumber: order.orderNumber,
         message: 'Order saved successfully.',
+        subtotal: order.subtotal,
+        deliveryFee: order.deliveryFee,
         total: order.total,
       },
       { status: 201 }

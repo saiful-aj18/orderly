@@ -207,6 +207,10 @@ export default function Header() {
             {t('findUs')}
           </Link>
 
+          <Link href="/account" className={navLinkClass}>
+            Account
+          </Link>
+
           {/* Admin only */}
           {isAdmin && (
             <Link href="/admin" className={dashboardLinkClass}>
@@ -309,6 +313,16 @@ export default function Header() {
               <span aria-hidden="true" className="text-lg text-stone-500">
                 →
               </span>
+            </Link>
+
+            <Link
+              data-menu-item
+              href="/account"
+              onClick={closeMenu}
+              className={mobileLinkClass}
+            >
+              Account
+              <span aria-hidden="true" className="text-lg text-stone-500">→</span>
             </Link>
 
             <Link

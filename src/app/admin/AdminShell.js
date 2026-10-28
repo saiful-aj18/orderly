@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   LayoutDashboard,
   Loader2,
+  Truck,
   LogOut,
   Menu,
   PlusCircle,
@@ -25,10 +26,22 @@ const navItems = [
     match: (path) => path === '/admin',
   },
   {
+    label: 'Order Management',
+    href: '/admin/orders',
+    icon: ReceiptText,
+    match: (path) => path.startsWith('/admin/orders'),
+  },
+  {
     label: 'Products & Menu',
     href: '/admin/products',
     icon: ShoppingBag,
     match: (path) => path.startsWith('/admin/products'),
+  },
+  {
+    label: 'Delivery Management',
+    href: '/admin/delivery',
+    icon: Truck,
+    match: (path) => path.startsWith('/admin/delivery'),
   },
 ];
 

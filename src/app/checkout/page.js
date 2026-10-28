@@ -31,6 +31,7 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [savedOrderId, setSavedOrderId] = useState('');
   const [orderSent, setOrderSent] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('cod');
 
   useEffect(() => {
     const page = pageRef.current;
@@ -114,17 +115,18 @@ export default function CheckoutPage() {
       process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ''
     ).replace(/\D/g, '');
 
-    if (!whatsappNumber || whatsappNumber.includes('XXXXXXXXX')) {
-      setError(t('errWhatsappConfig'));
-      return;
-    }
-
-    // Open a tab during the click to reduce popup blocking.
-    const whatsappWindow = window.open('about:blank', '_blank');
-
-    if (!whatsappWindow) {
-      setError(t('errPopup'));
-      return;
+    let whatsappWindow = null;
+    if (paymentMethod === 'cod') {
+      if (!whatsappNumber || whatsappNumber.includes('XXXXXXXXX')) {
+        setError(t('errWhatsappConfig'));
+        return;
+      }
+      // Open a tab during the click to reduce popup blocking.
+      whatsappWindow = window.open('about:blank', '_blank');
+      if (!whatsappWindow) {
+        setError(t('errPopup'));
+        return;
+      }
     }
 
     setBusy(true);
@@ -145,6 +147,7 @@ export default function CheckoutPage() {
             address,
             notes,
           },
+          paymentMethod: paymentMethod === 'sslcommerz' ? 'sslcommerz' : 'cod',
           items: cart.map((item) => ({
             _id: item._id,
             quantity: Number(item.quantity),
@@ -158,6 +161,20 @@ export default function CheckoutPage() {
         throw new Error(
           result.message || t('errSaveOrder')
         );
+      }
+
+      if (paymentMethod === 'sslcommerz') {
+        const paymentResponse = await fetch('/api/payments/sslcommerz/initiate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId: result.orderId }),
+        });
+        const paymentResult = await paymentResponse.json();
+        if (!paymentResponse.ok || !paymentResult.success || !paymentResult.gatewayPageURL) {
+          throw new Error(paymentResult.message || 'Could not start online payment.');
+        }
+        window.location.assign(paymentResult.gatewayPageURL);
+        return;
       }
 
       const restaurantName =
@@ -204,7 +221,7 @@ export default function CheckoutPage() {
 
       setOrderSent(true);
     } catch (err) {
-      whatsappWindow.close();
+      if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
 
       setError(
         err.message || t('errProcessOrder')
@@ -375,6 +392,18 @@ export default function CheckoutPage() {
               />
             </div>
 
+            <fieldset className="space-y-3 rounded-2xl border border-stone-200 p-4">
+              <legend className="px-1 text-sm font-bold text-stone-800">Payment method</legend>
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-3">
+                <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} className="mt-1 accent-orange-600" />
+                <span><span className="block text-sm font-bold text-stone-900">Cash on Delivery</span><span className="mt-1 block text-xs text-stone-500">Place the order and confirm it through WhatsApp.</span></span>
+              </label>
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-3">
+                <input type="radio" name="paymentMethod" value="sslcommerz" checked={paymentMethod === 'sslcommerz'} onChange={() => setPaymentMethod('sslcommerz')} className="mt-1 accent-orange-600" />
+                <span><span className="block text-sm font-bold text-stone-900">Pay Online (SSLCOMMERZ)</span><span className="mt-1 block text-xs text-stone-500">Pay by card, mobile banking or other methods supported by your gateway account.</span></span>
+              </label>
+            </fieldset>
+
             <div>
               <label
                 className="mb-2 block text-sm font-bold text-stone-800"
@@ -418,7 +447,7 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={busy}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-green-600 px-5 py-4 text-sm font-extrabold text-white transition duration-200 hover:bg-green-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-500/25 active:scale-[0.99] disabled:cursor-wait disabled:opacity-70"
+              className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 py-4 text-sm font-extrabold text-white transition duration-200 focus-visible:outline-none focus-visible:ring-4 active:scale-[0.99] disabled:cursor-wait disabled:opacity-70 ${paymentMethod === 'sslcommerz' ? 'bg-orange-600 hover:bg-orange-700 focus-visible:ring-orange-500/25' : 'bg-green-600 hover:bg-green-700 focus-visible:ring-green-500/25'}`} 
             >
               {busy ? (
                 <>
@@ -431,7 +460,7 @@ export default function CheckoutPage() {
               ) : (
                 <>
                   <span aria-hidden="true">↗</span>
-                  {t('sendOrderWhatsapp')}
+                  {paymentMethod === 'sslcommerz' ? 'Continue to Online Payment' : t('sendOrderWhatsapp')}
                 </>
               )}
             </button>

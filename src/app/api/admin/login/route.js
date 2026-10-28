@@ -1,5 +1,6 @@
 
 import { NextResponse } from 'next/server';
+import { timingSafeEqual } from 'node:crypto';
 import { createAdminToken } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -62,7 +63,9 @@ export async function POST(request) {
       body.email.trim().toLowerCase() ===
       adminEmail.trim().toLowerCase();
 
-    const passwordMatches = body.password === adminPassword;
+    const submitted = Buffer.from(body.password);
+    const expected = Buffer.from(adminPassword);
+    const passwordMatches = submitted.length === expected.length && timingSafeEqual(submitted, expected);
 
     if (!emailMatches || !passwordMatches) {
       return NextResponse.json(
