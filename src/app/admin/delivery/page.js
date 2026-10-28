@@ -58,7 +58,7 @@ export default function AdminDeliveryPage() {
     finally { setBusyOrder(''); }
   }
 
-  return <AdminShell><div className="space-y-8">
+  return <AdminShell><div className="space-y-8 lg:pt-30 sm:pt-32 ">
     <AdminPageHeader eyebrow="Operations" title="Delivery Management" description="Create delivery accounts and assign active delivery orders to riders." />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
