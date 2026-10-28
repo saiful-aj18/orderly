@@ -6,16 +6,50 @@ let redis;
 
 const limiters = {};
 
-function getLimiters() {
-  if (
-    limiters.login &&
-    limiters.orders &&
-    limiters['ai-chat'] &&
-    limiters['ai-order-status']
-  ) {
-    return limiters;
-  }
+const RATE_LIMIT_CONFIG = {
+  // Admin login
+  login: {
+    requests: 5,
+    window: '15 m',
+  },
 
+  // Customer login
+  'customer-login': {
+    requests: 5,
+    window: '15 m',
+  },
+
+  // Delivery Man login
+  'delivery-login': {
+    requests: 5,
+    window: '15 m',
+  },
+
+  // Customer registration
+  'customer-register': {
+    requests: 5,
+    window: '15 m',
+  },
+
+  // Orders
+  orders: {
+    requests: 5,
+    window: '10 m',
+  },
+
+  // AI features
+  'ai-chat': {
+    requests: 20,
+    window: '1 m',
+  },
+
+  'ai-order-status': {
+    requests: 10,
+    window: '10 m',
+  },
+};
+
+function getLimiters() {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
 
@@ -29,33 +63,19 @@ function getLimiters() {
     redis = new Redis({ url, token });
   }
 
-  limiters.login = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(5, '15 m'),
-    prefix: 'orderly:ratelimit:login',
-    analytics: false,
-  });
-
-  limiters.orders = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(5, '10 m'),
-    prefix: 'orderly:ratelimit:orders',
-    analytics: false,
-  });
-
-  limiters['ai-chat'] = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(20, '1 m'),
-    prefix: 'orderly:ratelimit:ai-chat',
-    analytics: false,
-  });
-
-  limiters['ai-order-status'] = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(10, '10 m'),
-    prefix: 'orderly:ratelimit:ai-order-status',
-    analytics: false,
-  });
+  for (const [type, config] of Object.entries(RATE_LIMIT_CONFIG)) {
+    if (!limiters[type]) {
+      limiters[type] = new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(
+          config.requests,
+          config.window
+        ),
+        prefix: `orderly:ratelimit:${type}`,
+        analytics: false,
+      });
+    }
+  }
 
   return limiters;
 }
@@ -68,16 +88,17 @@ export async function checkRateLimit(request, type) {
     throw new Error(`Unknown rate-limit type: ${type}`);
   }
 
-  // Support common proxy headers. Prefer Vercel's x-real-ip.
   const forwardedFor = request.headers.get('x-forwarded-for');
 
   const ip =
     request.headers.get('x-real-ip') ||
     forwardedFor?.split(',')[0]?.trim() ||
-    'unknown';
+    '';
 
-  if (ip === 'unknown') {
-    throw new Error('Could not determine request IP for rate limiting.');
+  if (!ip || ip === 'unknown') {
+    throw new Error(
+      'Could not determine request IP for rate limiting.'
+    );
   }
 
   const result = await limiter.limit(ip);
