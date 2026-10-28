@@ -55,7 +55,7 @@ export default function DeliveryPage() {
     setRider(null); setOrders([]);
   }
 
-  if (!rider) return <main className="mx-auto flex min-h-[75vh] max-w-md items-center px-4 py-12 lg:pt-30 md:pt-32">
+  if (!rider) return <main className="mx-auto flex min-h-[75vh] max-w-md items-center px-4 py-12 ">
     <form onSubmit={login} className="w-full rounded-3xl border border-black/10 bg-white p-7 shadow-xl dark:border-white/10 dark:bg-neutral-950">
       <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-100 text-orange-700"><Bike /></div>
       <p className="text-sm font-semibold uppercase tracking-[0.2em] text-orange-700">Orderly Delivery</p>
@@ -68,7 +68,7 @@ export default function DeliveryPage() {
     </form>
   </main>;
 
-  return <main className="mx-auto min-h-[75vh] max-w-5xl px-4 py-8 sm:px-6">
+  return <main className="mx-auto min-h-[75vh] max-w-5xl px-4 py-8 sm:px-6 lg:pt-30 md:pt-32">
     <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-neutral-950 p-6 text-white">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-300">Orderly Delivery</p>
