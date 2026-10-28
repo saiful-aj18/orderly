@@ -89,7 +89,7 @@ export default function DeliveryPage() {
       <Stat label="History shown" value={orders.length} />
     </div>
 
-    <h2 className="mt-8 text-xl font-bold text-neutral-900 dark:text-white">My orders</h2>
+  <h2 className="mt-8 text-xl font-bold text-neutral-900!">My orders</h2>
     
     <div className="mt-4 space-y-4">
       {orders.length === 0 ? (
