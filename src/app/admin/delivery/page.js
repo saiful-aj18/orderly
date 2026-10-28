@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AdminPageHeader } from '@/app/admin/AdminShell';
+import AdminShell, { AdminPageHeader } from '@/app/admin/AdminShell';
 import { Loader2, RefreshCw, Truck, UserPlus } from 'lucide-react';
 
 const initialForm = { name: '', email: '', phone: '', password: '' };
@@ -58,7 +58,7 @@ export default function AdminDeliveryPage() {
     finally { setBusyOrder(''); }
   }
 
-  return <div className="space-y-8">
+  return <AdminShell><div className="space-y-8">
     <AdminPageHeader eyebrow="Operations" title="Delivery Management" description="Create delivery accounts and assign active delivery orders to riders." />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
@@ -75,5 +75,5 @@ export default function AdminDeliveryPage() {
     </section>
     <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6"><h2 className="text-lg font-bold">Delivery team</h2><div className="mt-4 divide-y divide-stone-100">{riders.length===0 ? <p className="py-4 text-sm text-stone-500">No delivery accounts created yet.</p> : riders.map((r)=><div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-semibold">{r.name}</p><p className="text-sm text-stone-500">{r.email} · {r.phone}</p></div><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${r.isActive?'bg-emerald-50 text-emerald-700':'bg-stone-100 text-stone-500'}`}>{r.isActive?'Active':'Inactive'}</span></div>)}</div>
     </section>
-  </div>;
+  </div></AdminShell>;
 }

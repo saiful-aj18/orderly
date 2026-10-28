@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AdminPageHeader } from '@/app/admin/AdminShell';
+import AdminShell, { AdminPageHeader } from '@/app/admin/AdminShell';
 import { Loader2, RefreshCw, Search, ChevronLeft, ChevronRight, ReceiptText } from 'lucide-react';
 
 const money = (v) => `৳${Number(v || 0).toLocaleString('en-BD')}`;
@@ -51,7 +51,7 @@ export default function AdminOrdersPage() {
     finally { setBusy(''); }
   }
 
-  return <div className="space-y-6">
+  return <AdminShell><div className="space-y-6">
     <AdminPageHeader eyebrow="Operations" title="Order Management" description="Search and filter every order, update its workflow, and assign delivery riders." />
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
@@ -75,5 +75,5 @@ export default function AdminOrdersPage() {
       </article>)}</div>}
       <div className="flex items-center justify-between border-t border-stone-100 px-4 py-3 sm:px-5"><p className="text-xs text-stone-500">Page {pagination.page} of {pagination.totalPages}</p><div className="flex gap-2"><button disabled={loading||pagination.page<=1} onClick={()=>load(pagination.page-1)} className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold disabled:opacity-40"><ChevronLeft size={16}/>Previous</button><button disabled={loading||pagination.page>=pagination.totalPages} onClick={()=>load(pagination.page+1)} className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold disabled:opacity-40">Next<ChevronRight size={16}/></button></div></div>
     </section>
-  </div>;
+  </div></AdminShell>;
 }
