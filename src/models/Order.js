@@ -39,14 +39,29 @@ OrderSchema.index({ createdAt: -1 });
 OrderSchema.index({ source: 1, createdAt: -1 });
 OrderSchema.index({ status: 1, createdAt: -1 });
 
-OrderSchema.pre('validate', function addOrderNumber(next) {
+
+OrderSchema.pre('validate', function addOrderNumber() {
   if (!this.orderNumber && this.isNew) {
-    this.orderNumber = `ORD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    this.orderNumber =
+      `ORD-${Date.now().toString(36).toUpperCase()}-${Math.random()
+        .toString(36)
+        .slice(2, 7)
+        .toUpperCase()}`;
   }
-  if (this.isNew && (!this.statusHistory || this.statusHistory.length === 0)) {
-    this.statusHistory = [{ status: this.status || 'pending', changedAt: new Date(), changedBy: 'system' }];
+
+  if (
+    this.isNew &&
+    (!this.statusHistory || this.statusHistory.length === 0)
+  ) {
+    this.statusHistory = [
+      {
+        status: this.status || 'pending',
+        changedAt: new Date(),
+        changedBy: 'system',
+      },
+    ];
   }
-  next();
 });
+
 
 export default mongoose.models.Order || mongoose.model('Order', OrderSchema);
