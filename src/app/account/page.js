@@ -71,7 +71,7 @@ export default function AccountPage() {
   }
 
   return (
-    <main className="min-h-[75vh] px-4 py-12 sm:px-6 lg:py-20 pt-28 md:pt-32">
+    <main className="min-h-[75vh] px-4 py-12 sm:px-6 lg:py-20 pt-36 md:pt-32">
       <div className="mx-auto grid max-w-5xl overflow-hidden rounded-3xl border border-black/15 bg-white shadow-2xl md:grid-cols-[0.9fr_1.1fr] dark:border-white/15 dark:bg-neutral-950">
         <section className="flex flex-col justify-between bg-neutral-950 p-8 text-white sm:p-10 border-b md:border-b-0 md:border-r border-white/10">
           <div>
