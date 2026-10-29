@@ -6,6 +6,8 @@ import Product from '@/models/Product';
 import Order from '@/models/Order';
 import { getFinalPrice } from '@/lib/pricing';
 import { reserveStock, restoreStock } from '@/lib/stock';
+import { getSettings } from '@/lib/settings';
+import { calculateTotals } from '@/lib/order-totals.mjs';
 
 export const runtime = 'nodejs';
 
@@ -39,9 +41,8 @@ export async function POST(request) {
     const products = await Product.find({ _id: { $in: [...quantities.keys()] }, isAvailable: true }).lean();
     if (products.length !== quantities.size) return NextResponse.json({ message: 'One or more products are unavailable.' }, { status: 400 });
     const items = products.map((product) => ({ product: product._id, name: product.name, price: getFinalPrice(product), quantity: quantities.get(String(product._id)) }));
-    const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const feeInput = Number(process.env.DELIVERY_FEE || 0);
-    const deliveryFee = orderType === 'delivery' && Number.isFinite(feeInput) && feeInput >= 0 ? feeInput : 0;
+    const settings = await getSettings();
+    const { subtotal, deliveryFee } = calculateTotals({ items, orderType, settings });
     // Deduct stock atomically; an item that is sold out stops the order.
     const stock = await reserveStock(items);
     if (!stock.ok) {

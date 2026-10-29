@@ -7,6 +7,8 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { getFinalPrice } from '@/lib/pricing';
 import { getCustomerSession } from '@/lib/customer-guard';
 import { reserveStock, restoreStock } from '@/lib/stock';
+import { getSettings } from '@/lib/settings';
+import { calculateTotals } from '@/lib/order-totals.mjs';
 
 function orderResponse(order, status) {
   return NextResponse.json(
@@ -278,13 +280,28 @@ export async function POST(request) {
       quantity: quantities.get(String(product._id)),
     }));
 
-    const subtotal = orderItems.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
-    );
-    const configuredDeliveryFee = Number(process.env.DELIVERY_FEE || 0);
-    const deliveryFee = orderType === 'delivery' && Number.isFinite(configuredDeliveryFee) && configuredDeliveryFee >= 0 ? configuredDeliveryFee : 0;
-    const total = subtotal + deliveryFee;
+    // Delivery fee, free-delivery rule and minimum order come from the admin Settings page.
+    const settings = await getSettings();
+
+    if (!settings.acceptingOrders) {
+      return NextResponse.json(
+        { message: 'Online ordering is paused right now. Please try again later.' },
+        { status: 503 }
+      );
+    }
+
+    const { subtotal, deliveryFee, total } = calculateTotals({
+      items: orderItems,
+      orderType,
+      settings,
+    });
+
+    if (settings.minimumOrder > 0 && subtotal < settings.minimumOrder) {
+      return NextResponse.json(
+        { message: `The minimum order is ৳${settings.minimumOrder}.` },
+        { status: 400 }
+      );
+    }
 
     if (!Number.isFinite(total) || total < 0) {
       return NextResponse.json(

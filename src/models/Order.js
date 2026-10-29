@@ -51,6 +51,12 @@ const OrderSchema = new mongoose.Schema({
     default: [],
   },
 
+  // ---- Counter (POS) ----
+  cashier: { type: String, default: '', maxlength: 150 },
+  tableNumber: { type: String, default: '', maxlength: 20 },
+  amountTendered: { type: Number, min: 0 },
+  changeDue: { type: Number, min: 0 },
+
   sourceReference: { type: String, default: '', maxlength: 200 },
   idempotencyKey: { type: String, default: undefined, sparse: true, unique: true },
   statusHistory: [{
