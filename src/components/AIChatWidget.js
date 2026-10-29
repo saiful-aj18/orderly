@@ -7,18 +7,15 @@ import {
   PackageSearch, ShieldCheck, ShoppingCart, ArrowRight, Plus, Check
 } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
+import { useLanguage } from '@/components/provider/languageproviders';
 import { getFinalPrice, hasDiscount } from '@/lib/pricing';
 
-const quickPrompts = [
-  'বাংলায় menu দেখাও',
-  'Show me food under ৳300',
-  'আজ কী খেতে পারি?',
-  'Recommend a popular item',
-];
-
+// The welcome text is filled in at render time (t('chatWelcome')), so it
+// follows the selected language.
 const welcome = {
   role: 'assistant',
-  content: 'আসসালামু আলাইকুম! আমি Orderly AI। 😊 বাংলায়, Banglish-এ অথবা English-এ লিখুন—menu, price বা খাবারের recommendation নিয়ে সাহায্য করব।',
+  content: '',
+  isWelcome: true,
   products: [],
 };
 
@@ -76,6 +73,14 @@ function RichText({ text }) {
 export default function AIChatWidget() {
   const router = useRouter();
   const { addToCart, itemCount, total } = useStore();
+  const { t, formatNumber } = useLanguage();
+
+  const quickPrompts = [
+    t('chatPrompt1'),
+    t('chatPrompt2'),
+    t('chatPrompt3'),
+    t('chatPrompt4'),
+  ];
 
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -112,23 +117,23 @@ export default function AIChatWidget() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: content,
-          history: previousMessages.slice(-8).map(({ role, content }) => ({
-            role,
-            content,
+          history: previousMessages.slice(-8).map((item) => ({
+            role: item.role,
+            content: item.isWelcome ? t('chatWelcome') : item.content,
           })),
         }),
       });
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || 'AI request failed. Please try again.');
+        throw new Error(data.error || t('aiRequestFailed'));
       }
 
       setMessages((prev) => [
         ...prev,
         {
           role: 'assistant',
-          content: data.reply || 'দুঃখিত, এখন উত্তর দিতে পারছি না।',
+          content: data.reply || t('aiNoReply'),
           products: Array.isArray(data.products) ? data.products : [],
         },
       ]);
@@ -137,7 +142,7 @@ export default function AIChatWidget() {
         ...prev,
         {
           role: 'assistant',
-          content: error.message || 'Connection failed. Please try again.',
+          content: error.message || t('connectionFailed'),
           products: [],
         },
       ]);
@@ -163,7 +168,7 @@ export default function AIChatWidget() {
         ...prev,
         {
           role: 'assistant',
-          content: 'এই browser-এ voice input support নেই। Chrome/Edge-এ microphone permission দিয়ে চেষ্টা করুন।',
+          content: t('voiceUnsupported'),
           products: [],
         },
       ]);
@@ -181,7 +186,7 @@ export default function AIChatWidget() {
         ...prev,
         {
           role: 'assistant',
-          content: 'Voice input পাওয়া যায়নি। Microphone permission চেক করুন।',
+          content: t('voiceFailed'),
           products: [],
         },
       ]);
@@ -191,7 +196,7 @@ export default function AIChatWidget() {
 
   async function trackOrder(event) {
     event.preventDefault();
-    setOrderResult('Checking...');
+    setOrderResult(t('checking'));
 
     try {
       const response = await fetch('/api/ai-chat/order-status', {
@@ -201,22 +206,22 @@ export default function AIChatWidget() {
       });
 
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Order not found');
+      if (!response.ok) throw new Error(data.error || t('orderNotFound'));
 
       const statusLabels = {
-        pending: 'Pending / অপেক্ষমাণ',
-        confirmed: 'Confirmed / নিশ্চিত',
-        cancelled: 'Cancelled / বাতিল',
-        completed: 'Completed / সম্পন্ন',
+        pending: t('statusPending'),
+        confirmed: t('statusConfirmed'),
+        cancelled: t('statusCancelled'),
+        completed: t('statusCompleted'),
       };
 
       setOrderResult(
-        `Order: ${data.order.orderId}\nStatus: ${
+        `${t('orderLabel')}: ${data.order.orderId}\n${t('statusLabel')}: ${
           statusLabels[data.order.status] || data.order.status
-        }\nTotal: ৳${data.order.total}`
+        }\n${t('total')}: ৳${formatNumber(data.order.total)}`
       );
     } catch (error) {
-      setOrderResult(error.message || 'Order status যাচাই করা যাচ্ছে না।');
+      setOrderResult(error.message || t('statusCheckFailed'));
     }
   }
 
@@ -228,7 +233,7 @@ export default function AIChatWidget() {
     return (
       <button
         onClick={() => setOpen(true)}
-        aria-label="Open Orderly AI"
+        aria-label={t('openAI')}
         className="fixed bottom-5 right-5 z-[100] flex h-16 w-16 items-center justify-center rounded-full bg-orange-500 text-white shadow-xl transition hover:scale-105 hover:bg-orange-600"
       >
         <Bot size={28} />
@@ -239,7 +244,7 @@ export default function AIChatWidget() {
 
   return (
     <section
-      aria-label="Orderly AI Assistant"
+      aria-label={t('aiAssistantLabel')}
       className={`fixed z-[100] flex flex-col overflow-hidden border border-orange-100 bg-white shadow-2xl ${shellClass}`}
     >
       <header className="flex shrink-0 items-center gap-2 bg-gradient-to-r from-orange-500 to-orange-400 px-3 py-3 text-white sm:gap-3 sm:px-4">
@@ -252,10 +257,10 @@ export default function AIChatWidget() {
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-bold">Orderly AI</h2>
             <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
-              AI Assistant
+              {t('aiBadge')}
             </span>
           </div>
-          <p className="text-xs text-white/90">Food Recommendation + Support</p>
+          <p className="text-xs text-white/90">{t('aiSubtitle')}</p>
         </div>
 
         <button
@@ -264,7 +269,7 @@ export default function AIChatWidget() {
             setOrderResult('');
             setAddedIds([]);
           }}
-          aria-label="Clear chat"
+          aria-label={t('clearChat')}
           className="rounded-lg p-1.5 hover:bg-white/20"
         >
           <Trash2 size={17} />
@@ -272,7 +277,7 @@ export default function AIChatWidget() {
 
         <button
           onClick={() => setExpanded(!expanded)}
-          aria-label="Expand or minimize"
+          aria-label={t('expandMinimize')}
           className="hidden rounded-lg p-1.5 hover:bg-white/20 sm:block"
         >
           {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
@@ -280,7 +285,7 @@ export default function AIChatWidget() {
 
         <button
           onClick={() => setOpen(false)}
-          aria-label="Close chat"
+          aria-label={t('closeChat')}
           className="rounded-lg p-1.5 hover:bg-white/20"
         >
           <X size={21} />
@@ -288,25 +293,25 @@ export default function AIChatWidget() {
       </header>
 
       <div className="flex shrink-0 items-center gap-2 border-b border-orange-100 bg-orange-50/60 px-4 py-2.5 text-xs text-slate-600">
-        <span className="flex-1">● Online support</span>
+        <span className="flex-1">{t('onlineSupport')}</span>
         <button
           onClick={() => setShowOrder(!showOrder)}
           className="font-semibold text-orange-600 hover:underline"
         >
           <PackageSearch className="mr-1 inline" size={14} />
-          Order status
+          {t('orderStatus')}
         </button>
       </div>
 
       {showOrder && (
         <form onSubmit={trackOrder} className="shrink-0 space-y-2 border-b bg-white p-3">
           <p className="text-sm font-semibold text-slate-800">
-            Track your order / অর্ডার দেখুন
+            {t('trackOrderTitle')}
           </p>
           <input
             value={orderId}
             onChange={(e) => setOrderId(e.target.value)}
-            placeholder="Order ID"
+            placeholder={t('orderIdPlaceholder')}
             required
             maxLength={100}
             className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-orange-400"
@@ -314,13 +319,13 @@ export default function AIChatWidget() {
           <input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="অর্ডারের সময় দেওয়া phone number"
+            placeholder={t('orderPhonePlaceholder')}
             required
             maxLength={30}
             className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-orange-400"
           />
           <button type="submit" className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white">
-            Check status / যাচাই
+            {t('checkStatus')}
           </button>
           {orderResult && (
             <p aria-live="polite" className="whitespace-pre-line break-words text-sm text-slate-700">
@@ -344,7 +349,7 @@ export default function AIChatWidget() {
                 ? 'rounded-br-sm bg-orange-500 text-white'
                 : 'rounded-bl-sm border border-slate-100 bg-white text-slate-800 shadow-sm'
             }`}>
-              <RichText text={item.content} />
+              <RichText text={item.isWelcome ? t('chatWelcome') : item.content} />
 
               {item.role === 'assistant' && item.products?.length > 0 && (
                 <div className="mt-3 space-y-2">
@@ -370,10 +375,10 @@ export default function AIChatWidget() {
                             )}
                           </div>
                           <span className="shrink-0 text-right font-bold text-orange-600">
-                            ৳{getFinalPrice(product)}
+                            ৳{formatNumber(getFinalPrice(product))}
                             {hasDiscount(product) && (
                               <span className="block text-[11px] font-medium text-slate-400 line-through">
-                                ৳{product.price}
+                                ৳{formatNumber(product.price)}
                               </span>
                             )}
                           </span>
@@ -384,7 +389,7 @@ export default function AIChatWidget() {
                           className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-orange-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-600"
                         >
                           {alreadyAdded ? <Check size={15} /> : <Plus size={15} />}
-                          {alreadyAdded ? 'Add one more' : 'Add to Cart'}
+                          {alreadyAdded ? t('addOneMore') : t('addToCart')}
                         </button>
                       </div>
                     );
@@ -397,7 +402,7 @@ export default function AIChatWidget() {
 
         {loading && (
           <p className="text-sm text-slate-500">
-            Orderly AI is typing… / উত্তর তৈরি হচ্ছে…
+            {t('typing')}
           </p>
         )}
         <div ref={endRef} />
@@ -423,14 +428,16 @@ export default function AIChatWidget() {
             className="flex min-w-0 items-center gap-2 rounded-xl border border-orange-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-orange-50"
           >
             <ShoppingCart size={16} className="shrink-0 text-orange-500" />
-            <span>View Cart ({itemCount})</span>
-            <span className="text-orange-600">৳{total}</span>
+            <span>
+              {t('viewCart')} ({formatNumber(itemCount)})
+            </span>
+            <span className="text-orange-600">৳{formatNumber(total)}</span>
           </button>
           <button
             onClick={() => router.push('/checkout')}
             className="flex shrink-0 items-center gap-1.5 rounded-xl bg-orange-500 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-600"
           >
-            Checkout <ArrowRight size={15} />
+            {t('checkout')} <ArrowRight size={15} />
           </button>
         </div>
 
@@ -439,7 +446,7 @@ export default function AIChatWidget() {
             <button
               type="button"
               onClick={voiceInput}
-              aria-label="Voice input"
+              aria-label={t('voiceInput')}
               className="rounded-xl p-2 text-slate-500 hover:bg-orange-50 hover:text-orange-600"
             >
               <Mic size={19} />
@@ -447,14 +454,14 @@ export default function AIChatWidget() {
             <input
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              placeholder="মেসেজ লিখুন / Type a message..."
+              placeholder={t('messagePlaceholder')}
               maxLength={1000}
               className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400"
             />
             <button
               type="submit"
               disabled={!message.trim() || loading}
-              aria-label="Send message"
+              aria-label={t('sendMessage')}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-400 text-white hover:bg-orange-500 disabled:opacity-50"
             >
               <Send size={18} />
@@ -463,9 +470,9 @@ export default function AIChatWidget() {
           <div className="mt-2 flex items-center justify-between gap-2 px-1 pb-1 text-[10px] text-slate-400">
             <span className="flex items-center gap-1">
               <ShieldCheck size={12} className="text-emerald-500" />
-              AI-powered support
+              {t('aiPowered')}
             </span>
-            <span>Bangla + English</span>
+            <span>{t('languageNote')}</span>
           </div>
         </form>
       </div>

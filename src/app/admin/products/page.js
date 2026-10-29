@@ -33,6 +33,8 @@ const emptyForm = {
   imagePublicId: '',
   isAvailable: true,
   featured: false,
+  trackStock: false,
+  stock: '',
 };
 
 const allowedTypes = [
@@ -293,6 +295,8 @@ export default function AdminProductsPage() {
           ? product.isAvailable
           : product.available !== false,
       featured: Boolean(product.featured),
+      trackStock: Boolean(product.trackStock),
+      stock: product.trackStock ? String(product.stock ?? 0) : '',
     });
 
     setSelectedFile(null);
@@ -367,6 +371,11 @@ export default function AdminProductsPage() {
           imagePublicId: form.imagePublicId,
           isAvailable: form.isAvailable,
           featured: form.featured,
+          trackStock: form.trackStock,
+          // Stock is only sent while tracking is on (keeps the saved count otherwise).
+          ...(form.trackStock
+            ? { stock: Math.max(0, Math.floor(Number(form.stock) || 0)) }
+            : {}),
         }),
       });
 
@@ -746,6 +755,37 @@ export default function AdminProductsPage() {
               </label>
             </div>
 
+            <div className="rounded-xl border border-stone-200 p-3">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  name="trackStock"
+                  checked={form.trackStock}
+                  onChange={update}
+                  className="h-4 w-4 accent-orange-600"
+                />
+                Track stock (sells out at 0)
+              </label>
+
+              {form.trackStock && (
+                <label className="mt-2 block text-sm font-semibold text-stone-700" htmlFor="stock">
+                  Quantity in stock
+                  <input
+                    id="stock"
+                    name="stock"
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    max="100000"
+                    step="1"
+                    value={form.stock}
+                    onChange={update}
+                    className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm outline-none focus:border-orange-400"
+                  />
+                </label>
+              )}
+            </div>
+
             <button
               type="submit"
               disabled={busy || uploading || !form.image || demoMode}
@@ -866,6 +906,18 @@ export default function AdminProductsPage() {
                       <p className="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-stone-500">
                         {product.description || 'No description added.'}
                       </p>
+
+                      {product.trackStock && (
+                        <p
+                          className={`mt-1 text-xs font-bold ${
+                            Number(product.stock) > 0 ? 'text-emerald-700' : 'text-red-600'
+                          }`}
+                        >
+                          {Number(product.stock) > 0
+                            ? `In stock: ${product.stock}`
+                            : 'Out of stock'}
+                        </p>
+                      )}
 
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4">
                         <div className="mt-4">

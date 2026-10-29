@@ -5,6 +5,25 @@ import Product from '@/models/Product';
 import Order from '@/models/Order';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getFinalPrice } from '@/lib/pricing';
+import { getCustomerSession } from '@/lib/customer-guard';
+import { reserveStock, restoreStock } from '@/lib/stock';
+import { getSettings } from '@/lib/settings';
+import { calculateTotals } from '@/lib/order-totals.mjs';
+
+function orderResponse(order, status) {
+  return NextResponse.json(
+    {
+      success: true,
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      message: 'Order saved successfully.',
+      subtotal: order.subtotal,
+      deliveryFee: order.deliveryFee,
+      total: order.total,
+    },
+    { status }
+  );
+}
 
 export async function POST(request) {
   try {
@@ -65,6 +84,24 @@ export async function POST(request) {
     }
 
     const { customer, items } = body;
+
+    // Idempotency: the checkout sends a unique key per order attempt. If the same key
+    // arrives again (double click, retry after a lost response) we return the first order.
+    const rawKey = request.headers.get('idempotency-key') || body.idempotencyKey;
+    let idempotencyKey;
+    if (rawKey !== undefined && rawKey !== null && rawKey !== '') {
+      if (typeof rawKey !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(rawKey)) {
+        return NextResponse.json(
+          { message: 'Invalid idempotency key.' },
+          { status: 400 }
+        );
+      }
+      idempotencyKey = rawKey;
+    }
+    // Public checkout accepts only website-originated delivery orders.
+    // Order source, payment status, and prices are set by the server.
+    const orderType = ['delivery', 'takeaway', 'dine-in'].includes(body.orderType) ? body.orderType : 'delivery';
+    const paymentMethod = body.paymentMethod === 'sslcommerz' ? 'sslcommerz' : 'cod';
 
     if (
       !customer ||
@@ -177,6 +214,13 @@ export async function POST(request) {
 
     await connectDB();
 
+    if (idempotencyKey) {
+      const existing = await Order.findOne({ idempotencyKey })
+        .select('orderNumber subtotal deliveryFee total')
+        .lean();
+      if (existing) return orderResponse(existing, 200);
+    }
+
     const productIds = [...quantities.keys()].map(
       (id) => new mongoose.Types.ObjectId(id)
     );
@@ -236,10 +280,28 @@ export async function POST(request) {
       quantity: quantities.get(String(product._id)),
     }));
 
-    const total = orderItems.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
-    );
+    // Delivery fee, free-delivery rule and minimum order come from the admin Settings page.
+    const settings = await getSettings();
+
+    if (!settings.acceptingOrders) {
+      return NextResponse.json(
+        { message: 'Online ordering is paused right now. Please try again later.' },
+        { status: 503 }
+      );
+    }
+
+    const { subtotal, deliveryFee, total } = calculateTotals({
+      items: orderItems,
+      orderType,
+      settings,
+    });
+
+    if (settings.minimumOrder > 0 && subtotal < settings.minimumOrder) {
+      return NextResponse.json(
+        { message: `The minimum order is ৳${settings.minimumOrder}.` },
+        { status: 400 }
+      );
+    }
 
     if (!Number.isFinite(total) || total < 0) {
       return NextResponse.json(
@@ -248,30 +310,67 @@ export async function POST(request) {
       );
     }
 
-    const order = await Order.create({
-      customer: {
-        name,
-        phone,
-        address,
-        notes:
-          typeof customer.notes === 'string'
-            ? customer.notes.trim()
-            : '',
-      },
-      items: orderItems,
-      total,
-      status: 'pending',
-    });
+    // Take stock first (atomic, never oversells). If anything fails below it is put back.
+    const stock = await reserveStock(orderItems);
 
-    return NextResponse.json(
-      {
-        success: true,
-        orderId: order._id,
-        message: 'Order saved successfully.',
-        total: order.total,
-      },
-      { status: 201 }
-    );
+    if (!stock.ok) {
+      const left = stock.available;
+      return NextResponse.json(
+        {
+          message:
+            left > 0
+              ? `Sorry, only ${left} of "${stock.productName}" left. Please reduce the quantity.`
+              : `Sorry, "${stock.productName}" is out of stock.`,
+        },
+        { status: 409 }
+      );
+    }
+
+    // Associate the order with the signed-in customer when a valid session exists.
+    // Guest checkout remains available.
+    const account = await getCustomerSession({ select: '_id' });
+
+    let order;
+
+    try {
+      order = await Order.create({
+        customerId: account?._id || null,
+        customer: {
+          name,
+          phone,
+          address,
+          notes:
+            typeof customer.notes === 'string'
+              ? customer.notes.trim()
+              : '',
+        },
+        items: orderItems,
+        subtotal,
+        deliveryFee,
+        total,
+        orderType,
+        paymentMethod,
+        paymentStatus: 'pending',
+        source: 'website',
+        status: 'pending',
+        stockReservations: stock.reservations,
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+      });
+    } catch (createError) {
+      await restoreStock(stock.reservations);
+
+      // A parallel request with the same key won the race: return its order.
+      if (createError?.code === 11000 && idempotencyKey) {
+        const existing = await Order.findOne({ idempotencyKey })
+          .select('orderNumber subtotal deliveryFee total')
+          .lean();
+        if (existing) return orderResponse(existing, 200);
+      }
+
+      throw createError;
+    }
+
+    return orderResponse(order, 201);
   } catch (error) {
     console.error('Create order error:', error);
 

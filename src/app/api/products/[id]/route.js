@@ -71,6 +71,8 @@ export async function PATCH(request, { params }) {
       'isAvailable',
       'available',
       'featured',
+      'trackStock',
+      'stock',
     ];
 
     const updates = {};
@@ -184,6 +186,26 @@ export async function PATCH(request, { params }) {
           { status: 400 }
         );
       }
+    }
+
+    if (updates.trackStock !== undefined && typeof updates.trackStock !== 'boolean') {
+      return NextResponse.json(
+        { message: 'trackStock must be true or false.' },
+        { status: 400 }
+      );
+    }
+
+    if (updates.stock !== undefined) {
+      const stock = Number(updates.stock);
+
+      if (!Number.isInteger(stock) || stock < 0 || stock > 100000) {
+        return NextResponse.json(
+          { message: 'Stock must be a whole number from 0 to 100000.' },
+          { status: 400 }
+        );
+      }
+
+      updates.stock = stock;
     }
 
     const product = await Product.findByIdAndUpdate(

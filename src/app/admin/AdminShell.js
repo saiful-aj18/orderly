@@ -5,13 +5,20 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowUpRight,
+  BarChart3,
+  Calculator,
+  CreditCard,
   LayoutDashboard,
   Loader2,
+  Truck,
   LogOut,
   Menu,
   PlusCircle,
   ReceiptText,
   ShoppingBag,
+  Settings,
+  Star,
+  Users,
   Utensils,
   X,
 } from 'lucide-react';
@@ -25,10 +32,58 @@ const navItems = [
     match: (path) => path === '/admin',
   },
   {
+    label: 'Order Management',
+    href: '/admin/orders',
+    icon: ReceiptText,
+    match: (path) => path.startsWith('/admin/orders'),
+  },
+  {
     label: 'Products & Menu',
     href: '/admin/products',
     icon: ShoppingBag,
     match: (path) => path.startsWith('/admin/products'),
+  },
+  {
+    label: 'Delivery Management',
+    href: '/admin/delivery',
+    icon: Truck,
+    match: (path) => path.startsWith('/admin/delivery'),
+  },
+  {
+    label: 'Reviews',
+    href: '/admin/reviews',
+    icon: Star,
+    match: (path) => path.startsWith('/admin/reviews'),
+  },
+  {
+    label: 'Counter POS',
+    href: '/admin/pos',
+    icon: Calculator,
+    match: (path) => path.startsWith('/admin/pos'),
+  },
+  {
+    label: 'Customers',
+    href: '/admin/customers',
+    icon: Users,
+    match: (path) => path.startsWith('/admin/customers'),
+  },
+  {
+    label: 'Payments',
+    href: '/admin/payments',
+    icon: CreditCard,
+    match: (path) => path.startsWith('/admin/payments'),
+  },
+  {
+    label: 'Reports',
+    href: '/admin/reports',
+    icon: BarChart3,
+    match: (path) => path.startsWith('/admin/reports'),
+  },
+  {
+    label: 'Settings',
+    href: '/admin/settings',
+    icon: Settings,
+    match: (path) => path.startsWith('/admin/settings'),
   },
 ];
 

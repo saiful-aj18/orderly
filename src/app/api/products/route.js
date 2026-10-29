@@ -37,6 +37,15 @@ export async function POST(request) {
     const price = Number(body.price);
     const description = String(body.description || '').trim();
     const discountPercent = normalizeDiscount(body.discountPercent);
+    const trackStock = body.trackStock === true;
+    const stock = Number(body.stock ?? 0);
+
+    if (trackStock && (!Number.isInteger(stock) || stock < 0 || stock > 100000)) {
+      return NextResponse.json(
+        { message: 'Stock must be a whole number from 0 to 100000.' },
+        { status: 400 }
+      );
+    }
 
     if (!name || !category || !image || !Number.isFinite(price) || price < 0) {
       return NextResponse.json(
@@ -61,6 +70,8 @@ export async function POST(request) {
       description,
       isAvailable: body.isAvailable !== false,
       featured: Boolean(body.featured),
+      trackStock,
+      stock: trackStock ? stock : 0,
     });
 
     invalidateProducts();

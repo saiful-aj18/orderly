@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * Store location section: Google map (no API key needed), address, opening
  * hours and "Get directions" / "Chat on WhatsApp" buttons.
@@ -10,11 +12,13 @@
  *   NEXT_PUBLIC_STORE_HOURS="Every day, 11:00 AM - 11:00 PM"
  */
 
-const address =
-  process.env.NEXT_PUBLIC_STORE_ADDRESS || 'Add your store address';
+import { useLanguage } from '@/components/provider/languageproviders';
 
-const hours =
-  process.env.NEXT_PUBLIC_STORE_HOURS || 'Every day, 11:00 AM - 11:00 PM';
+// Optional Bangla versions: NEXT_PUBLIC_STORE_ADDRESS_BN / NEXT_PUBLIC_STORE_HOURS_BN
+const envAddress = process.env.NEXT_PUBLIC_STORE_ADDRESS;
+const envAddressBn = process.env.NEXT_PUBLIC_STORE_ADDRESS_BN;
+const envHours = process.env.NEXT_PUBLIC_STORE_HOURS;
+const envHoursBn = process.env.NEXT_PUBLIC_STORE_HOURS_BN;
 
 const lat = process.env.NEXT_PUBLIC_STORE_LAT;
 const lng = process.env.NEXT_PUBLIC_STORE_LNG;
@@ -73,10 +77,18 @@ const iconProps = {
 };
 
 export default function StoreMap() {
+  const { t, language } = useLanguage();
+
+  const address =
+    (language === 'bn' && envAddressBn) || envAddress || t('defaultAddress');
+
+  const hours =
+    (language === 'bn' && envHoursBn) || envHours || t('defaultHours');
+
   return (
     <section
       id="visit"
-      aria-label="Store location"
+      aria-label={t('storeLocation')}
       className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-12 sm:scroll-mt-28 sm:px-5 sm:pb-16 md:px-8"
     >
       <div
@@ -87,21 +99,20 @@ export default function StoreMap() {
           {/* Info */}
           <div className="p-6 sm:p-8 md:p-10">
             <p className="text-[10px] font-black uppercase tracking-[.2em] text-orange-700 sm:text-xs sm:tracking-[.24em]">
-              Visit us
+              {t('visitUs')}
             </p>
 
             <h2 className="mt-3 text-2xl font-black tracking-[-.045em] text-stone-950 sm:text-3xl md:text-4xl">
-              Find our kitchen.
+              {t('findKitchen')}
             </h2>
 
             <p className="mt-3 max-w-md text-sm leading-6 text-stone-500 sm:text-base">
-              Prefer to pick up your order? Drop by, or open directions in one
-              tap.
+              {t('pickupText')}
             </p>
 
             <div className="mt-7 space-y-5">
               <InfoRow
-                label="Address"
+                label={t('address')}
                 icon={
                   <svg {...iconProps}>
                     <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z" />
@@ -113,7 +124,7 @@ export default function StoreMap() {
               </InfoRow>
 
               <InfoRow
-                label="Opening hours"
+                label={t('openingHours')}
                 icon={
                   <svg {...iconProps}>
                     <circle cx="12" cy="12" r="9" />
@@ -132,7 +143,7 @@ export default function StoreMap() {
                 rel="noopener noreferrer"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-orange-600 px-6 py-3 text-sm font-extrabold text-white transition hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/25 active:scale-[.98]"
               >
-                Get directions
+                {t('getDirections')}
                 <span aria-hidden="true">↗</span>
               </a>
 
@@ -143,7 +154,7 @@ export default function StoreMap() {
                   rel="noopener noreferrer"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-stone-200 px-6 py-3 text-sm font-bold text-stone-800 transition hover:border-green-300 hover:bg-green-50 hover:text-green-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-500/20 active:scale-[.98]"
                 >
-                  Chat on WhatsApp
+                  {t('chatWhatsapp')}
                 </a>
               )}
             </div>
@@ -152,7 +163,7 @@ export default function StoreMap() {
           {/* Map (lazy: does not slow down the first paint) */}
           <div className="relative min-h-[280px] bg-stone-100 sm:min-h-[340px] md:min-h-full">
             <iframe
-              title="Store location map"
+              title={t('mapTitle')}
               src={embedUrl}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

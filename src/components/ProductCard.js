@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { useStore } from '@/components/StoreProvider';
+import { useLanguage } from '@/components/provider/languageproviders';
 import { getFinalPrice, hasDiscount, normalizeDiscount } from '@/lib/pricing';
 import { optimizeImage, imageSrcSet } from '@/lib/image';
 
@@ -11,14 +12,16 @@ gsap.registerPlugin(useGSAP);
 
 export default function ProductCard({ product, priority = false }) {
   const { addToCart } = useStore();
+  const { t, formatNumber } = useLanguage();
 
   const cardRef = useRef(null);
   const imageRef = useRef(null);
   const buttonRef = useRef(null);
 
-  const unavailable = product.isAvailable === false;
-  const finalPrice = getFinalPrice(product).toLocaleString('en-BD');
-  const originalPrice = Number(product.price || 0).toLocaleString('en-BD');
+  // Unavailable = switched off by the admin OR sold out (stock tracking).
+  const unavailable = product.isAvailable === false || product.inStock === false;
+  const finalPrice = formatNumber(getFinalPrice(product));
+  const originalPrice = formatNumber(product.price);
   const discounted = hasDiscount(product);
   const discount = normalizeDiscount(product.discountPercent);
 
@@ -150,7 +153,7 @@ export default function ProductCard({ product, priority = false }) {
           src={optimizeImage(product.image, 480) || '/images/placeholder-food.png'}
           srcSet={imageSrcSet(product.image)}
           sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 50vw"
-          alt={product.name || 'Food product'}
+          alt={product.name || t('foodProductAlt')}
           width={480}
           height={360}
           loading={priority ? 'eager' : 'lazy'}
@@ -161,7 +164,7 @@ export default function ProductCard({ product, priority = false }) {
 
         {discounted && !unavailable && (
           <span className="absolute right-2 top-2 rounded-full bg-orange-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm sm:right-4 sm:top-4 sm:px-3 sm:text-xs">
-            -{discount}%
+            -{formatNumber(discount)}%
           </span>
         )}
 
@@ -174,7 +177,7 @@ export default function ProductCard({ product, priority = false }) {
         {unavailable && (
           <div className="absolute inset-0 flex items-center justify-center bg-stone-950/45 p-3">
             <span className="rounded-full bg-white px-3 py-2 text-center text-xs font-bold text-stone-900 sm:text-sm">
-              Currently unavailable
+              {t('currentlyUnavailable')}
             </span>
           </div>
         )}
@@ -200,8 +203,18 @@ export default function ProductCard({ product, priority = false }) {
         </div>
 
         <p className="mt-2 line-clamp-2 min-h-9 text-xs leading-5 text-stone-600 sm:min-h-12 sm:text-sm sm:leading-6">
-          {product.description || 'Freshly prepared and ready to enjoy.'}
+          {product.description || t('defaultDescription')}
         </p>
+
+        {product.ratingCount > 0 && (
+          <p
+            className="mb-2 text-xs font-semibold text-stone-600"
+            aria-label={`Rated ${product.ratingAvg} out of 5 from ${product.ratingCount} reviews`}
+          >
+            <span aria-hidden="true" className="text-amber-500">★</span> {Number(product.ratingAvg).toFixed(1)}{' '}
+            <span className="font-normal text-stone-400">({product.ratingCount})</span>
+          </p>
+        )}
 
         <button
           ref={buttonRef}
@@ -211,13 +224,13 @@ export default function ProductCard({ product, priority = false }) {
           className="mt-auto flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-2.5 py-3 text-xs font-bold text-white transition-colors duration-200 hover:bg-orange-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-stone-300 sm:mt-5 sm:min-h-12 sm:gap-2 sm:px-4 sm:text-sm"
         >
           {unavailable ? (
-            'Unavailable'
+            t('unavailable')
           ) : (
             <>
               <span aria-hidden="true" className="text-base leading-none">
                 +
               </span>
-              Add to order
+              {t('addToOrder')}
             </>
           )}
         </button>

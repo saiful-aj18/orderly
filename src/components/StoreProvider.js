@@ -37,7 +37,7 @@ function toCartItem(product, quantity = 1) {
     price: getFinalPrice(product),
     originalPrice: Number(product.price) || 0,
     discountPercent: normalizeDiscount(product.discountPercent),
-    isAvailable: product.isAvailable !== false,
+    isAvailable: product.isAvailable !== false && product.inStock !== false,
     quantity,
   };
 }
@@ -77,7 +77,7 @@ export default function StoreProvider({ children }) {
               // drop deleted / unavailable products (the order API would reject them)
               .filter((item) => {
                 const fresh = live.get(item._id);
-                return fresh && fresh.isAvailable !== false;
+                return fresh && fresh.isAvailable !== false && fresh.inStock !== false;
               })
               .map((item) => toCartItem(live.get(item._id), item.quantity))
           );
