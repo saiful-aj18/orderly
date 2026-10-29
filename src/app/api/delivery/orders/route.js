@@ -55,7 +55,7 @@ export async function GET() {
       },
     })
       .select(
-        'orderNumber customer items total paymentMethod paymentStatus status deliveryStatus deliveryTimestamps createdAt updatedAt'
+        'orderNumber customer items total orderType paymentMethod paymentStatus status deliveryStatus deliveryTimestamps deliveryFailureReason codCollectedAmount codCollectedAt createdAt updatedAt'
       )
       .sort({ updatedAt: -1 })
       .limit(100)
@@ -149,11 +149,57 @@ export async function PATCH(request) {
       );
     }
 
+    // The order's own workflow always wins: a rider cannot touch a finished or cancelled order.
+    if (['cancelled', 'rejected', 'delivered', 'completed'].includes(order.status)) {
+      return NextResponse.json(
+        { message: `This order is ${order.status} and can no longer be updated.` },
+        { status: 409 }
+      );
+    }
+
+    // The kitchen must mark the food Ready before a rider can pick it up.
+    if (
+      body.deliveryStatus === 'picked_up' &&
+      !['ready', 'out_for_delivery'].includes(order.status)
+    ) {
+      return NextResponse.json(
+        { message: 'The kitchen has not marked this order Ready yet.' },
+        { status: 409 }
+      );
+    }
+
+    if (
+      body.deliveryStatus === 'delivered' &&
+      !['ready', 'out_for_delivery'].includes(order.status)
+    ) {
+      return NextResponse.json(
+        { message: 'This order is not out for delivery.' },
+        { status: 409 }
+      );
+    }
+
+    // A failed delivery needs a short reason so the restaurant knows what happened.
+    let failureReason = '';
+
+    if (body.deliveryStatus === 'failed') {
+      failureReason =
+        typeof body.failureReason === 'string' ? body.failureReason.trim() : '';
+
+      if (failureReason.length < 3 || failureReason.length > 300) {
+        return NextResponse.json(
+          { message: 'Please enter a reason (3-300 characters) for the failed delivery.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    const isUnpaidCod =
+      order.paymentMethod === 'cod' && order.paymentStatus !== 'paid';
+
     // COD orders cannot be marked delivered unless collection is confirmed.
     if (
       body.deliveryStatus === 'delivered' &&
-      order.paymentMethod === 'cod' &&
-      order.paymentStatus !== 'paid' &&
+      isUnpaidCod &&
       body.codCollected !== true
     ) {
       return NextResponse.json(
@@ -166,49 +212,82 @@ export async function PATCH(request) {
     }
 
     const now = new Date();
-
-    order.deliveryStatus = body.deliveryStatus;
+    const actor = `delivery:${rider.sub}`;
+    const set = { deliveryStatus: body.deliveryStatus };
+    const history = [];
 
     if (body.deliveryStatus === 'picked_up') {
-      order.deliveryTimestamps.pickedUpAt = now;
+      set['deliveryTimestamps.pickedUpAt'] = now;
+
+      if (order.status === 'ready') {
+        set.status = 'out_for_delivery';
+        history.push({ status: 'out_for_delivery', changedAt: now, changedBy: actor });
+      }
     }
 
     if (body.deliveryStatus === 'on_the_way') {
-      order.deliveryTimestamps.onTheWayAt = now;
+      set['deliveryTimestamps.onTheWayAt'] = now;
     }
 
     if (body.deliveryStatus === 'delivered') {
-      order.deliveryTimestamps.deliveredAt = now;
-      order.status = 'delivered';
+      set['deliveryTimestamps.deliveredAt'] = now;
+      set.status = 'delivered';
+      history.push({ status: 'delivered', changedAt: now, changedBy: actor });
 
-      order.statusHistory.push({
-        status: 'delivered',
-        changedAt: now,
-        changedBy: `delivery:${rider.sub}`,
-      });
-
-      if (order.paymentMethod === 'cod') {
-        order.paymentStatus = 'paid';
+      if (isUnpaidCod) {
+        set.paymentStatus = 'paid';
+        set.paidAt = now;
+        set.codCollectedAmount = order.total;
+        set.codCollectedAt = now;
+        history.push({
+          status: 'payment_paid',
+          changedAt: now,
+          changedBy: actor,
+          note: 'Cash on delivery collected',
+        });
       }
     }
 
     if (body.deliveryStatus === 'failed') {
-      order.statusHistory.push({
+      set['deliveryTimestamps.failedAt'] = now;
+      set.deliveryFailureReason = failureReason;
+      history.push({
         status: 'delivery_failed',
         changedAt: now,
-        changedBy: `delivery:${rider.sub}`,
+        changedBy: actor,
+        note: failureReason,
       });
     }
 
-    await order.save();
+    // Conditional write: only applies if nobody changed the order since we read it.
+    const updated = await Order.findOneAndUpdate(
+      {
+        _id: order._id,
+        deliveryManId: activeRider._id,
+        deliveryStatus: order.deliveryStatus,
+        status: order.status,
+      },
+      {
+        $set: set,
+        ...(history.length ? { $push: { statusHistory: { $each: history } } } : {}),
+      },
+      { new: true }
+    );
+
+    if (!updated) {
+      return NextResponse.json(
+        { message: 'This order was just changed by someone else. Refresh and try again.' },
+        { status: 409 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
       order: {
-        id: String(order._id),
-        deliveryStatus: order.deliveryStatus,
-        status: order.status,
-        paymentStatus: order.paymentStatus,
+        id: String(updated._id),
+        deliveryStatus: updated.deliveryStatus,
+        status: updated.status,
+        paymentStatus: updated.paymentStatus,
       },
     });
   } catch (error) {

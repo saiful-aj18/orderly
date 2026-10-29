@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { UserRound, LogOut, LoaderCircle, ShieldCheck } from 'lucide-react';
+import OrderReviewForm from '@/components/OrderReviewForm';
 
 export default function AccountPage() {
   const router = useRouter();
   const [mode, setMode] = useState('login');
   const [customer, setCustomer] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -20,7 +22,7 @@ export default function AccountPage() {
     let active = true;
     fetch('/api/customer/me', { cache: 'no-store' })
       .then(async (response) => response.ok ? response.json() : null)
-      .then((data) => { if (active && data?.customer) { setCustomer(data.customer); loadOrders(active); } })
+      .then((data) => { if (active && data?.customer) { setCustomer(data.customer); loadOrders(active); loadReviews(); } })
       .catch(() => {})
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -33,6 +35,14 @@ export default function AccountPage() {
       const data = await response.json().catch(() => ({}));
       if (active && response.ok) setOrders(Array.isArray(data.orders) ? data.orders : []);
     } catch {} finally { if (active) setOrdersLoading(false); }
+  }
+
+  async function loadReviews() {
+    try {
+      const response = await fetch('/api/customer/reviews', { cache: 'no-store' });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+    } catch {}
   }
 
   function update(event) {
@@ -65,6 +75,7 @@ export default function AccountPage() {
       await fetch('/api/customer/logout', { method: 'POST' });
       setCustomer(null);
       setOrders([]);
+      setReviews([]);
       setForm({ name: '', email: '', phone: '', password: '' });
       setMessage('You have been signed out.');
     } finally { setSubmitting(false); }
@@ -117,6 +128,9 @@ export default function AccountPage() {
                           <span className="capitalize text-neutral-600 dark:text-neutral-400">{order.paymentMethod || 'cod'} · {order.paymentStatus || 'pending'}</span>
                           <strong className="text-neutral-900 dark:text-white">৳{Number(order.total || 0).toLocaleString('en-BD')}</strong>
                         </div>
+                        {['delivered', 'completed'].includes(order.status) && (
+                          <OrderReviewForm order={order} reviews={reviews} onSaved={loadReviews} />
+                        )}
                       </article>
                     ))}
                   </div>
@@ -125,6 +139,7 @@ export default function AccountPage() {
 
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link href="/" className="rounded-full bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200">Browse menu</Link>
+                <Link href="/account/settings" className="rounded-full border border-black/20 px-5 py-3 text-sm font-medium text-neutral-800 transition hover:bg-neutral-100 dark:border-white/20 dark:text-neutral-200 dark:hover:bg-white/10">Account settings</Link>
                 <button onClick={logout} disabled={submitting} className="inline-flex items-center gap-2 rounded-full border border-black/20 px-5 py-3 text-sm font-medium transition hover:bg-neutral-100 disabled:opacity-60 dark:border-white/20 dark:hover:bg-white/10 text-neutral-800 dark:text-neutral-200"><LogOut size={16} /> Sign out</button>
               </div>
             </div>
@@ -155,6 +170,7 @@ export default function AccountPage() {
                   <input type="password" name="password" value={form.password} onChange={update} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 8 : 1} maxLength={128} className="mt-1.5 w-full rounded-xl border border-black/20 bg-transparent px-4 py-3 outline-none focus:border-emerald-600 dark:border-white/20 dark:text-white" />
                   {mode === 'register' && <span className="mt-1 block text-xs text-neutral-500 dark:text-neutral-400">Use at least 8 characters.</span>}
                 </label>
+                {mode === 'login' && <Link href="/account/forgot-password" className="-mt-1 block text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400">Forgot your password?</Link>}
                 {message && <p role="status" className="rounded-xl bg-neutral-100 px-4 py-3 text-sm text-neutral-800 dark:bg-white/10 dark:text-neutral-200">{message}</p>}
                 
                 <button type="submit" disabled={submitting} className="flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60 shadow-md">

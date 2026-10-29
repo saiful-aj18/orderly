@@ -13,6 +13,7 @@ import {
   PlusCircle,
   ReceiptText,
   ShoppingBag,
+  Star,
   Utensils,
   X,
 } from 'lucide-react';
@@ -42,6 +43,12 @@ const navItems = [
     href: '/admin/delivery',
     icon: Truck,
     match: (path) => path.startsWith('/admin/delivery'),
+  },
+  {
+    label: 'Reviews',
+    href: '/admin/reviews',
+    icon: Star,
+    match: (path) => path.startsWith('/admin/reviews'),
   },
 ];
 

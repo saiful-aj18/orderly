@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/admin-guard';
 import Product from '@/models/Product';
 import Order from '@/models/Order';
 import { getFinalPrice } from '@/lib/pricing';
+import { reserveStock, restoreStock } from '@/lib/stock';
 
 export const runtime = 'nodejs';
 
@@ -41,12 +42,27 @@ export async function POST(request) {
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const feeInput = Number(process.env.DELIVERY_FEE || 0);
     const deliveryFee = orderType === 'delivery' && Number.isFinite(feeInput) && feeInput >= 0 ? feeInput : 0;
-    const order = await Order.create({
-      customer: { name, phone, address, notes: String(body.customer.notes || '').slice(0, 1000) },
-      items, subtotal, deliveryFee, total: subtotal + deliveryFee, source, orderType,
-      paymentMethod, paymentStatus: 'pending', status: 'pending',
-      statusHistory: [{ status: 'pending', changedAt: new Date(), changedBy: String(admin.email || 'admin') }],
-    });
+    // Deduct stock atomically; an item that is sold out stops the order.
+    const stock = await reserveStock(items);
+    if (!stock.ok) {
+      return NextResponse.json(
+        { message: stock.available > 0 ? `Only ${stock.available} of "${stock.productName}" left.` : `"${stock.productName}" is out of stock.` },
+        { status: 409 }
+      );
+    }
+    let order;
+    try {
+      order = await Order.create({
+        customer: { name, phone, address, notes: String(body.customer.notes || '').slice(0, 1000) },
+        items, subtotal, deliveryFee, total: subtotal + deliveryFee, source, orderType,
+        paymentMethod, paymentStatus: 'pending', status: 'pending',
+        stockReservations: stock.reservations,
+        statusHistory: [{ status: 'pending', changedAt: new Date(), changedBy: String(admin.email || 'admin') }],
+      });
+    } catch (createError) {
+      await restoreStock(stock.reservations);
+      throw createError;
+    }
     return NextResponse.json({ success: true, orderId: order._id, orderNumber: order.orderNumber, total: order.total }, { status: 201 });
   } catch (error) {
     const unauthorized = error.message === 'UNAUTHORIZED';

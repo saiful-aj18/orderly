@@ -14,6 +14,12 @@ const CustomerSchema = new mongoose.Schema({
   addresses: { type: [AddressSchema], default: [] },
   role: { type: String, enum: ['customer'], default: 'customer', immutable: true },
   isActive: { type: Boolean, default: true },
+
+  // Password reset (the token itself is never stored, only its SHA-256 hash).
+  passwordResetTokenHash: { type: String, select: false, index: true, sparse: true },
+  passwordResetExpires: { type: Date, select: false },
+  // Sessions issued before this moment are rejected (set on password change/reset).
+  passwordChangedAt: { type: Date, select: false },
 }, { timestamps: true });
 
 export default mongoose.models.Customer || mongoose.model('Customer', CustomerSchema);

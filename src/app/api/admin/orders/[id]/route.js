@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { connectDB } from '@/lib/mongodb';
 import { requireAdmin } from '@/lib/admin-guard';
 import Order from '@/models/Order';
+import { releaseStock } from '@/lib/stock';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -55,6 +56,11 @@ export async function PATCH(request, { params }) {
       order.statusHistory.push({ status, changedAt: new Date(), changedBy: 'admin' });
       if (status === 'delivered' || status === 'completed') order.deliveryTimestamps.deliveredAt = new Date();
       await order.save();
+
+      // A cancelled or rejected order gives its stock back (safe to call twice).
+      if (status === 'cancelled' || status === 'rejected') {
+        await releaseStock(order._id);
+      }
     }
 
 

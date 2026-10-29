@@ -14,6 +14,7 @@ export default function DeliveryPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [codCollected, setCodCollected] = useState({});
+  const [failReason, setFailReason] = useState({});
 
   const load = useCallback(async () => {
     const me = await fetch('/api/delivery/me', { cache: 'no-store' });
@@ -42,7 +43,7 @@ export default function DeliveryPage() {
   async function updateOrder(order, deliveryStatus) {
     setBusy(true); setError('');
     try {
-      const response = await fetch('/api/delivery/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: String(order._id), deliveryStatus, codCollected: Boolean(codCollected[String(order._id)]) }) });
+      const response = await fetch('/api/delivery/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: String(order._id), deliveryStatus, codCollected: Boolean(codCollected[String(order._id)]), failureReason: (failReason[String(order._id)] || '').trim() }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Update failed.');
       await load();
@@ -107,6 +108,8 @@ export default function DeliveryPage() {
                   <h3 className="mt-1 text-lg font-bold text-neutral-900 dark:text-white">{order.customer?.name}</h3>
                   <p className="mt-1 flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300"><Phone size={14} className="text-neutral-500" />{order.customer?.phone}</p>
                   <p className="mt-1 flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300"><MapPin size={14} className="mt-0.5 shrink-0 text-neutral-500" />{order.customer?.address}</p>
+                  {order.customer?.notes && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"><span className="font-semibold">Delivery instructions:</span> {order.customer.notes}</p>}
+                  {order.deliveryStatus === 'failed' && order.deliveryFailureReason && <p className="mt-2 text-sm text-red-600">Failed: {order.deliveryFailureReason}</p>}
                 </div>
                 <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold capitalize text-orange-800 dark:bg-orange-950/60 dark:text-orange-300">
                   {String(order.deliveryStatus).replaceAll('_',' ')}
@@ -144,8 +147,16 @@ export default function DeliveryPage() {
                   >
                     <PackageCheck size={16} />{action[1]}
                   </button>
+                  <label className="w-full text-xs font-medium text-neutral-600 dark:text-neutral-400">Reason (needed for a failed delivery)
+                    <input
+                      value={failReason[String(order._id)] || ''}
+                      onChange={(e) => setFailReason((old) => ({ ...old, [String(order._id)]: e.target.value }))}
+                      maxLength={300}
+                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm text-neutral-900 outline-none focus:border-orange-500 dark:border-neutral-700 dark:text-white"
+                    />
+                  </label>
                   <button 
-                    disabled={busy} 
+                    disabled={busy || (failReason[String(order._id)] || '').trim().length < 3} 
                     onClick={() => updateOrder(order, 'failed')} 
                     className="rounded-xl border border-neutral-300 px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-900"
                   >

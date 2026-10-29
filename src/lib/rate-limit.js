@@ -37,6 +37,40 @@ const RATE_LIMIT_CONFIG = {
     window: '10 m',
   },
 
+  // Password reset / account security
+  'forgot-password': {
+    requests: 5,
+    window: '15 m',
+  },
+
+  'reset-password': {
+    requests: 10,
+    window: '15 m',
+  },
+
+  'change-password': {
+    requests: 5,
+    window: '15 m',
+  },
+
+  // Customer profile edits
+  profile: {
+    requests: 20,
+    window: '10 m',
+  },
+
+  // Reviews
+  review: {
+    requests: 10,
+    window: '10 m',
+  },
+
+  // Starting an online payment session
+  'payment-init': {
+    requests: 10,
+    window: '10 m',
+  },
+
   // AI features
   'ai-chat': {
     requests: 20,

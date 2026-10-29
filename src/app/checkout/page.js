@@ -19,6 +19,8 @@ export default function CheckoutPage() {
   const { cart, total, clearCart } = useStore();
   const { t, formatNumber } = useLanguage();
   const pageRef = useRef(null);
+  // One key per order attempt: a double click or retry returns the SAME order instead of a duplicate.
+  const idempotencyRef = useRef(null);
 
   const [form, setForm] = useState({
     name: '',
@@ -134,11 +136,30 @@ export default function CheckoutPage() {
     setSavedOrderId('');
 
     try {
+      // The key changes whenever the cart or details change, so an edited cart is never mistaken for the old order.
+      const attemptSignature = JSON.stringify([
+        cart.map((item) => [item._id, Number(item.quantity)]),
+        paymentMethod,
+        name,
+        customerPhone,
+        address,
+        notes,
+      ]);
+
+      if (!idempotencyRef.current || idempotencyRef.current.signature !== attemptSignature) {
+        const random =
+          typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        idempotencyRef.current = { signature: attemptSignature, key: random };
+      }
+
       // Save order in MongoDB before opening WhatsApp.
       const response = await fetch('/api/orders', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyRef.current.key,
         },
         body: JSON.stringify({
           customer: {
@@ -214,6 +235,7 @@ export default function CheckoutPage() {
         `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
       setSavedOrderId(String(result.orderId));
+      idempotencyRef.current = null; // the next order gets a new key
 
       // Navigate the tab opened by the submit gesture.
       whatsappWindow.opener = null;

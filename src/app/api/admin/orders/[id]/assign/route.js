@@ -28,6 +28,7 @@ export async function PATCH(request, { params }) {
       if (['cancelled', 'rejected', 'delivered', 'completed'].includes(order.status)) return NextResponse.json({ message: 'This order can no longer be assigned.' }, { status: 409 });
       order.deliveryManId = rider._id;
       order.deliveryStatus = 'assigned';
+      order.deliveryFailureReason = '';
       order.deliveryTimestamps.assignedAt = new Date();
     }
     order.statusHistory.push({ status: `delivery_${order.deliveryStatus}`, changedAt: new Date(), changedBy: String(admin.email || 'admin') });

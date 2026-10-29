@@ -18,7 +18,8 @@ export default function ProductCard({ product, priority = false }) {
   const imageRef = useRef(null);
   const buttonRef = useRef(null);
 
-  const unavailable = product.isAvailable === false;
+  // Unavailable = switched off by the admin OR sold out (stock tracking).
+  const unavailable = product.isAvailable === false || product.inStock === false;
   const finalPrice = formatNumber(getFinalPrice(product));
   const originalPrice = formatNumber(product.price);
   const discounted = hasDiscount(product);
@@ -204,6 +205,16 @@ export default function ProductCard({ product, priority = false }) {
         <p className="mt-2 line-clamp-2 min-h-9 text-xs leading-5 text-stone-600 sm:min-h-12 sm:text-sm sm:leading-6">
           {product.description || t('defaultDescription')}
         </p>
+
+        {product.ratingCount > 0 && (
+          <p
+            className="mb-2 text-xs font-semibold text-stone-600"
+            aria-label={`Rated ${product.ratingAvg} out of 5 from ${product.ratingCount} reviews`}
+          >
+            <span aria-hidden="true" className="text-amber-500">★</span> {Number(product.ratingAvg).toFixed(1)}{' '}
+            <span className="font-normal text-stone-400">({product.ratingCount})</span>
+          </p>
+        )}
 
         <button
           ref={buttonRef}

@@ -1,49 +1,86 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import Order from '@/models/Order';
-import { applyValidatedPayment, validateSslCommerzPayment } from '@/lib/sslcommerz';
+import { applyValidatedPayment, markPaymentFailed, validateSslCommerzPayment } from '@/lib/sslcommerz';
 
 export const runtime = 'nodejs';
 
-export async function GET(request) {
-  const { searchParams, origin } = new URL(request.url);
-  const result = String(searchParams.get('status') || searchParams.get('result') || '').toUpperCase();
-  const base = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || origin;
-  if (['VALID', 'VALIDATED', 'SUCCESS'].includes(result) && searchParams.get('val_id')) {
+function siteBase(request) {
+  return process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || new URL(request.url).origin;
+}
+
+// 303 turns the gateway's POST into a GET on our result page (a plain 307 would re-POST to a page).
+function redirectTo(request, path) {
+  return NextResponse.redirect(new URL(path, siteBase(request)), 303);
+}
+
+/**
+ * One handler for both the gateway's POST and a browser GET.
+ * A redirect alone is never proof of payment: success is always re-verified
+ * with SSLCOMMERZ's validation API before any order is marked paid.
+ */
+async function handle(request, { result, status, tranId, valId }) {
+  const outcome = String(result || '').toLowerCase();
+  const gatewayStatus = String(status || '').toUpperCase();
+
+  const looksSuccessful = outcome === 'success' || ['VALID', 'VALIDATED'].includes(gatewayStatus);
+
+  if (looksSuccessful && valId) {
     try {
-      const validation = await validateSslCommerzPayment(String(searchParams.get('val_id')));
-      if (String(validation.tran_id || '') !== String(searchParams.get('tran_id') || '')) throw new Error('Transaction ID mismatch.');
+      const validation = await validateSslCommerzPayment(String(valId));
+      if (!tranId || String(validation.tran_id || '') !== String(tranId)) {
+        throw new Error('Transaction ID mismatch.');
+      }
       await connectDB();
       await applyValidatedPayment(validation);
-      return NextResponse.redirect(new URL('/payment/sslcommerz/success', base));
+      return redirectTo(request, '/payment/sslcommerz/success');
     } catch (error) {
-      console.error('SSLCOMMERZ GET callback validation failed:', error.message);
+      console.error('SSLCOMMERZ callback validation failed:', error.message);
+      return redirectTo(request, '/payment/sslcommerz/failed');
     }
   }
-  const target = result === 'CANCEL' || result === 'CANCELLED' ? '/payment/sslcommerz/cancelled' : '/payment/sslcommerz/failed';
-  return NextResponse.redirect(new URL(target, base));
+
+  const cancelled = outcome === 'cancelled' || ['CANCELLED', 'CANCEL'].includes(gatewayStatus);
+
+  try {
+    if (tranId) {
+      await connectDB();
+      await markPaymentFailed(tranId, cancelled ? 'cancelled' : 'failed');
+    }
+  } catch (error) {
+    console.error('Could not record failed payment:', error.message);
+  }
+
+  return redirectTo(request, cancelled ? '/payment/sslcommerz/cancelled' : '/payment/sslcommerz/failed');
+}
+
+export async function GET(request) {
+  const { searchParams } = new URL(request.url);
+  return handle(request, {
+    result: searchParams.get('result'),
+    status: searchParams.get('status'),
+    tranId: searchParams.get('tran_id'),
+    valId: searchParams.get('val_id'),
+  });
 }
 
 export async function POST(request) {
+  const { searchParams } = new URL(request.url);
+  let form = null;
   try {
-    const form = await request.formData();
-    const valId = form.get('val_id');
-    const tranId = form.get('tran_id');
-    const configOrigin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '');
-    if (typeof tranId !== 'string' || !tranId) return NextResponse.redirect(new URL('/payment/sslcommerz/failed', configOrigin || new URL(request.url).origin));
-
-    // A redirect is not proof of payment: verify directly with SSLCOMMERZ.
-    if (form.get('status') !== 'VALID' && form.get('status') !== 'VALIDATED' && typeof valId !== 'string') {
-      return NextResponse.redirect(new URL('/payment/sslcommerz/failed', configOrigin || new URL(request.url).origin));
-    }
-    const validation = await validateSslCommerzPayment(String(valId || ''));
-    if (String(validation.tran_id) !== tranId) throw new Error('Transaction ID mismatch.');
-    await connectDB();
-    await applyValidatedPayment(validation);
-    return NextResponse.redirect(new URL('/payment/sslcommerz/success', configOrigin || new URL(request.url).origin));
-  } catch (error) {
-    console.error('SSLCOMMERZ callback validation failed:', error.message);
-    const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || new URL(request.url).origin;
-    return NextResponse.redirect(new URL('/payment/sslcommerz/failed', origin));
+    form = await request.formData();
+  } catch {
+    form = null;
   }
+
+  const field = (name) => {
+    const value = form?.get(name);
+    return typeof value === 'string' ? value : null;
+  };
+
+  return handle(request, {
+    result: searchParams.get('result'),
+    status: field('status'),
+    tranId: field('tran_id'),
+    valId: field('val_id'),
+  });
 }
