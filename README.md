@@ -1,6 +1,6 @@
 # Orderly — Restaurant WhatsApp Ordering Website
 
-A JavaScript/JSX starter for a restaurant storefront built with Next.js App Router, Tailwind CSS v4, MongoDB/Mongoose, and WhatsApp click-to-chat checkout.
+A JavaScript/JSX starter for a restaurant storefront built with Next.js App Router, Tailwind CSS v4, MongoDB/Mongoose, and WhatsApp click-to-chat checkout for shortcut E- Commerce.
 
 ## Requirements
 - Node.js 20.9+ (Node 22 LTS recommended)
