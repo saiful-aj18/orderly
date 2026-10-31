@@ -12,6 +12,8 @@ import { calculateChange, calculateTotals } from '@/lib/order-totals.mjs';
 export const runtime = 'nodejs';
 
 const ORDER_TYPES = ['dine-in', 'takeaway', 'delivery'];
+// "pos" = counter. The others are manual entry for orders that arrived another way (e.g. a Facebook chat the bot could not handle).
+const SOURCES = ['pos', 'facebook', 'phone', 'whatsapp'];
 const PAYMENT_METHODS = ['cash', 'card', 'mobile_banking', 'other', 'cod'];
 
 function bad(message, status = 400) {
@@ -32,6 +34,9 @@ export async function POST(request) {
 
     const orderType = body.orderType === undefined ? 'dine-in' : body.orderType;
     if (!ORDER_TYPES.includes(orderType)) return bad('Invalid order type.');
+
+    const source = body.source === undefined ? 'pos' : body.source;
+    if (!SOURCES.includes(source)) return bad('Invalid order source.');
 
     const paymentMethod = body.paymentMethod === undefined ? 'cash' : body.paymentMethod;
     if (!PAYMENT_METHODS.includes(paymentMethod)) return bad('Invalid payment method.');
@@ -134,7 +139,7 @@ export async function POST(request) {
         discount: totals.discount,
         deliveryFee: totals.deliveryFee,
         total: totals.total,
-        source: 'pos',
+        source,
         orderType,
         // The kitchen can start straight away: a counter order is already confirmed.
         status: 'confirmed',
@@ -148,7 +153,7 @@ export async function POST(request) {
         stockReservations: stock.reservations,
         ...(idempotencyKey ? { idempotencyKey } : {}),
         statusHistory: [
-          { status: 'confirmed', changedAt: now, changedBy: cashier, note: 'Counter (POS) order' },
+          { status: 'confirmed', changedAt: now, changedBy: cashier, note: source === 'pos' ? 'Counter (POS) order' : `Manual ${source} order` },
           ...(paid ? [{ status: 'payment_paid', changedAt: now, changedBy: cashier, note: `Paid by ${paymentMethod}` }] : []),
         ],
       });

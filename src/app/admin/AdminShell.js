@@ -9,6 +9,7 @@ import {
   Calculator,
   CreditCard,
   LayoutDashboard,
+  MessageCircle,
   Loader2,
   Truck,
   LogOut,
@@ -56,10 +57,16 @@ const navItems = [
     match: (path) => path.startsWith('/admin/reviews'),
   },
   {
-    label: 'Counter POS',
+    label: 'POS / Manual order',
     href: '/admin/pos',
     icon: Calculator,
     match: (path) => path.startsWith('/admin/pos'),
+  },
+  {
+    label: 'Messenger',
+    href: '/admin/messenger',
+    icon: MessageCircle,
+    match: (path) => path.startsWith('/admin/messenger'),
   },
   {
     label: 'Customers',
