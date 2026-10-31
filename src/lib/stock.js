@@ -25,7 +25,7 @@ export async function restoreStock(reservations) {
 
 /**
  * @param {{ product: any, quantity: number }[]} items
- * @returns {Promise<{ok: true, reservations: {product: any, quantity: number}[]} | {ok: false, productName: string, available: number}>}
+ * @returns {Promise<{ok: true, reservations: {product: any, quantity: number}[]} | {ok: false, productId: string, productName: string, available: number}>}
  */
 export async function reserveStock(items) {
   const reservations = [];
@@ -48,7 +48,7 @@ export async function reserveStock(items) {
     const product = await Product.findById(item.product).select('name trackStock stock').lean();
     if (product?.trackStock) {
       await restoreStock(reservations);
-      return { ok: false, productName: product.name, available: Math.max(0, Number(product.stock) || 0) };
+      return { ok: false, productId: String(item.product), productName: product.name, available: Math.max(0, Number(product.stock) || 0) };
     }
   }
 

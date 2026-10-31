@@ -7,6 +7,7 @@ import { getFinalPrice } from '@/lib/pricing';
 import { calculateChange, calculateTotals } from '@/lib/order-totals.mjs';
 
 const money = (value) => `৳${Number(value || 0).toLocaleString('en-BD')}`;
+const SOURCES = [['pos', 'Counter'], ['facebook', 'Facebook'], ['phone', 'Phone'], ['whatsapp', 'WhatsApp']];
 const TYPES = [['dine-in', 'Dine-in'], ['takeaway', 'Takeaway'], ['delivery', 'Delivery']];
 const METHODS = [['cash', 'Cash'], ['card', 'Card'], ['mobile_banking', 'bKash / Nagad'], ['other', 'Other']];
 const sellable = (product) => product.isAvailable !== false && product.inStock !== false;
@@ -19,6 +20,7 @@ export default function PosPage() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [cart, setCart] = useState({}); // productId -> quantity
+  const [source, setSource] = useState('pos');
   const [orderType, setOrderType] = useState('dine-in');
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [customer, setCustomer] = useState({ name: '', phone: '', address: '', notes: '' });
@@ -85,7 +87,7 @@ export default function PosPage() {
 
   function resetSale() {
     setCart({}); setCustomer({ name: '', phone: '', address: '', notes: '' });
-    setTableNumber(''); setDiscount(''); setTendered(''); setError(''); setPlaced(null);
+    setTableNumber(''); setDiscount(''); setTendered(''); setError(''); setPlaced(null); setSource('pos');
     idempotencyRef.current = null;
   }
 
@@ -100,7 +102,7 @@ export default function PosPage() {
     }
 
     // Same sale + same details = same key, so a double click cannot create two orders.
-    const signature = JSON.stringify([lines.map((l) => [l.id, l.quantity]), orderType, paymentMethod, customer, tableNumber, discount, tendered]);
+    const signature = JSON.stringify([lines.map((l) => [l.id, l.quantity]), source, orderType, paymentMethod, customer, tableNumber, discount, tendered]);
     if (!idempotencyRef.current || idempotencyRef.current.signature !== signature) {
       const key = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       idempotencyRef.current = { signature, key };
@@ -113,6 +115,7 @@ export default function PosPage() {
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyRef.current.key },
         body: JSON.stringify({
           items: lines.map((l) => ({ productId: l.id, quantity: l.quantity })),
+          source,
           orderType,
           paymentMethod,
           customer,
@@ -137,7 +140,7 @@ export default function PosPage() {
   return (
     <AdminShell>
       <div className="space-y-5">
-        <AdminPageHeader eyebrow="Counter" title="POS" description="Take dine-in, takeaway and delivery orders at the counter. Totals are calculated by the server." />
+        <AdminPageHeader eyebrow="Counter & manual orders" title="POS / Manual order" description="Take counter orders, or type in an order that came by Facebook, phone or WhatsApp. Totals are calculated by the server." />
 
         {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
@@ -190,6 +193,12 @@ export default function PosPage() {
               </div>
             ) : (
               <div className="space-y-4">
+                <label className="block text-xs font-bold uppercase tracking-wide text-stone-500">Order source
+                  <select value={source} onChange={(e) => setSource(e.target.value)} className={inputClass}>
+                    {SOURCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+
                 <div role="tablist" aria-label="Order type" className="grid grid-cols-3 gap-1 rounded-xl bg-stone-100 p-1">
                   {TYPES.map(([value, label]) => (
                     <button key={value} type="button" role="tab" aria-selected={orderType === value} onClick={() => { setOrderType(value); if (value !== 'delivery' && paymentMethod === 'cod') setPaymentMethod('cash'); }} className={`rounded-lg px-2 py-2 text-xs font-bold ${orderType === value ? 'bg-white text-orange-700 shadow' : 'text-stone-600'}`}>{label}</button>
