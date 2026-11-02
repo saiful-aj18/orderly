@@ -25,7 +25,7 @@ const STILL = 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto
 
 const frameClass = `
   relative z-10 block w-full
-  aspect-[4/3] object-contain
+  aspect-[4/3] object-cover
   rounded-[1.25rem]
   shadow-2xl shadow-black/30
   sm:aspect-[4/3.4] sm:rounded-[1.75rem]
