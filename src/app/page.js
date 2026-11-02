@@ -531,7 +531,7 @@ export default function HomePage() {
                   bg-white
                 "
               >
-                <div className="aspect-[4/3] bg-stone-200" />
+                <div className="aspect-4/3 bg-stone-200" />
 
                 <div className="space-y-3 p-3 sm:p-5">
                   <div className="h-4 w-3/4 rounded bg-stone-200" />
