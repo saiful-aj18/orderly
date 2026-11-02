@@ -21,11 +21,11 @@ import { preload } from 'react-dom';
  */
 const VIDEO = '/hero/hero.mp4';
 const POSTER = '/hero/hero-poster.jpg';
-const STILL = 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=1200&q=85';
+const STILL = 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=max&w=1200&q=100';
 
 const frameClass = `
   relative z-10 block w-full
-  aspect-[4/3] object-cover
+  aspect-[4/3] object-contain
   rounded-[1.25rem]
   shadow-2xl shadow-black/30
   sm:aspect-[4/3.4] sm:rounded-[1.75rem]
