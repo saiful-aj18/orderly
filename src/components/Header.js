@@ -208,7 +208,7 @@ export default function Header() {
           </Link>
 
           <Link href="/account" className={navLinkClass}>
-            Account
+            {t('account')}
           </Link>
 
           {/* Admin only */}
@@ -321,7 +321,7 @@ export default function Header() {
               onClick={closeMenu}
               className={mobileLinkClass}
             >
-              Account
+              {t('account')}
               <span aria-hidden="true" className="text-lg text-stone-500">→</span>
             </Link>
 
