@@ -365,7 +365,7 @@ export default function HomeClient({ initialProducts = null }) {
               <img
                 data-hero-image
                 src={optimizeImage(
-                  'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=1200&q=85',
+                  'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=1200&q=100',
                   900
                 )}
                 decoding="async"

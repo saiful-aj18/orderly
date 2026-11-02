@@ -30,6 +30,7 @@ export const translations = {
     openNavMenu: 'Open navigation menu',
     closeNavMenu: 'Close navigation menu',
     shoppingCart: 'Shopping cart',
+    account: 'Account',
 
     /* ---------- Footer ---------- */
     footerTagline: 'Freshly made. Easily ordered.',
@@ -247,6 +248,7 @@ export const translations = {
     openNavMenu: 'নেভিগেশন মেনু খুলুন',
     closeNavMenu: 'নেভিগেশন মেনু বন্ধ করুন',
     shoppingCart: 'শপিং কার্ট',
+    account: 'অ্যাকাউন্ট',
 
     /* ---------- Footer ---------- */
     footerTagline: 'টাটকা তৈরি, সহজে অর্ডার।',

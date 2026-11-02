@@ -1,3 +1,17 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {};
+const nextConfig = {
+  async headers() {
+    return [
+      {
+        // Hero video and pictures: let browsers keep them for 30 days.
+        // If you replace a file, give it a new name (hero-v2.mp4) so visitors get the new one.
+        source: '/hero/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' },
+        ],
+      },
+    ];
+  },
+};
+
 export default nextConfig;

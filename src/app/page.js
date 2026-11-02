@@ -18,6 +18,7 @@ import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import StoreMap from '@/components/StoreMap';
 import ProductCard from '@/components/ProductCard';
+import HeroMedia from '@/components/HeroMedia';
 import { useLanguage } from '@/components/provider/languageproviders';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -358,20 +359,7 @@ export default function HomePage() {
                 "
               />
 
-              <img
-                data-hero-image
-                src="https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=1200&q=85"
-                alt={t('heroImageAlt')}
-                fetchPriority="high"
-                className="
-                  relative z-10 block w-full
-                  aspect-[4/3] object-cover
-                  rounded-[1.25rem]
-                  shadow-2xl shadow-black/30
-                  sm:aspect-[4/3.4] sm:rounded-[1.75rem]
-                  md:aspect-[4/4.2] md:rounded-[2rem]
-                "
-              />
+              <HeroMedia alt={t('heroImageAlt')} />
 
               {/* Floating badge: inside image on mobile, hangs out on desktop */}
               <div
@@ -543,7 +531,7 @@ export default function HomePage() {
                   bg-white
                 "
               >
-                <div className="aspect-[4/3] bg-stone-200" />
+                <div className="aspect-4/3 bg-stone-200" />
 
                 <div className="space-y-3 p-3 sm:p-5">
                   <div className="h-4 w-3/4 rounded bg-stone-200" />
