@@ -9,7 +9,7 @@ import { preload } from 'react-dom';
  * Files (in /public/hero):
  *   hero.mp4          the video, about 170 KB (no sound, 800x600)
  *   hero-poster.jpg   first frame: shown while the video loads (also the LCP image)
- *   hero-burger.jpg   last frame: shown instead of the video when it should not play
+ *   hero-burger.jpg   last frame: shown instead of the video when it should not play (replaced with Unsplash URL)
  *
  * Behaviour:
  *   - plays once and stays on the finished burger (set loop={true} to repeat)
@@ -21,7 +21,7 @@ import { preload } from 'react-dom';
  */
 const VIDEO = '/hero/hero.mp4';
 const POSTER = '/hero/hero-poster.jpg';
-const STILL = '/hero/hero-burger.jpg';
+const STILL = 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=1200&q=85';
 
 const frameClass = `
   relative z-10 block w-full
