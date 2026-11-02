@@ -30,7 +30,7 @@ export const translations = {
     openNavMenu: 'Open navigation menu',
     closeNavMenu: 'Close navigation menu',
     shoppingCart: 'Shopping cart',
-    account: 'Account'
+    account: 'Account',
 
     /* ---------- Footer ---------- */
     footerTagline: 'Freshly made. Easily ordered.',
