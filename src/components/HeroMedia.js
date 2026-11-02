@@ -21,7 +21,7 @@ import { preload } from 'react-dom';
  */
 const VIDEO = '/hero/hero.mp4';
 const POSTER = '/hero/hero-poster.jpg';
-const STILL = 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=max&w=1200&q=100';
+const STILL = 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=1200&q=100';
 
 const frameClass = `
   relative z-10 block w-full
