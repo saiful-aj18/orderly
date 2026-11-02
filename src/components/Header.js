@@ -38,8 +38,6 @@ export default function Header() {
   }, [pathname]);
 
   // Check whether the current visitor is a logged-in admin.
-  // The admin cookie is httpOnly, so JavaScript cannot read it directly;
-  // we ask the same API the admin pages already use.
   useEffect(() => {
     if (isAdminRoute) return undefined;
 
@@ -144,7 +142,6 @@ export default function Header() {
   const mobileLinkClass =
     'flex min-h-12 items-center justify-between rounded-2xl border border-stone-200 bg-white/70 px-4 text-sm font-bold text-stone-900 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700';
 
-  // Small dashboard icon, reused in desktop + mobile.
   const dashboardIcon = (
     <svg
       viewBox="0 0 24 24"
@@ -165,8 +162,7 @@ export default function Header() {
 
   return (
     <header className="pre-anim fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 md:pt-5">
-      {/* Main pill: readable on both the dark hero and light sections */}
-      <div className="mx-auto flex min-h-[68px] max-w-7xl items-center justify-between gap-3 rounded-full  px-4 shadow-[0_10px_30px_-12px_rgba(30,20,10,0.35)] backdrop-blur-xl sm:px-6 md:min-h-[76px] md:px-7">
+      <div className="mx-auto flex min-h-[68px] max-w-7xl items-center justify-between gap-3 rounded-full px-4 shadow-[0_10px_30px_-12px_rgba(30,20,10,0.35)] backdrop-blur-xl sm:px-6 md:min-h-[76px] md:px-7">
         {/* Brand */}
         <Link
           href="/"
@@ -211,7 +207,6 @@ export default function Header() {
             {t('account')}
           </Link>
 
-          {/* Admin only */}
           {isAdmin && (
             <Link href="/admin" className={dashboardLinkClass}>
               {dashboardIcon}
@@ -220,9 +215,12 @@ export default function Header() {
           )}
         </nav>
 
-        {/* Language switcher, cart and mobile menu button */}
+        {/* Cart and mobile menu button */}
         <div className="flex shrink-0 items-center gap-2">
-          <LanguageSwitcher className="min-h-10 px-2.5 text-xs sm:px-3 sm:text-sm" />
+          {/* Desktop e language switcher dekhabe, mobile e hide thakbe */}
+          <div className="hidden sm:block">
+            <LanguageSwitcher className="min-h-10 px-2.5 text-xs sm:px-3 sm:text-sm" />
+          </div>
 
           <Link
             href="/cart"
@@ -337,7 +335,6 @@ export default function Header() {
               </span>
             </Link>
 
-            {/* Admin only */}
             {isAdmin && (
               <Link
                 data-menu-item
@@ -383,9 +380,9 @@ export default function Header() {
               </span>
             </Link>
 
-            {/* Language switcher inside the mobile menu */}
-            <div data-menu-item className="flex justify-center py-1">
-              <LanguageSwitcher className="min-h-11 w-full justify-center px-4 text-sm" />
+            {/* Language switcher mobile menu er vitor ashlo */}
+            <div data-menu-item className="flex justify-center pt-1 pb-1">
+              <LanguageSwitcher className="min-h-11 w-full justify-center px-4 text-sm border border-stone-200 bg-white/70" />
             </div>
           </nav>
         </div>
