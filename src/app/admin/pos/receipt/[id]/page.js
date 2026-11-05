@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Printer } from 'lucide-react';
+import { ArrowLeft, Loader2, Printer } from 'lucide-react';
 
 const money = (value) => `৳${Number(value || 0).toLocaleString('en-BD')}`;
 const label = (value = '') => String(value).replaceAll('_', ' ').replaceAll('-', ' ');
 
-// Printable receipt (80 mm thermal paper or a normal printer). Admin sign-in is required to load it.
+// Receipt preview (80 mm thermal paper or a normal printer / "Save as PDF").
+// The receipt is shown on screen first. With ?print=1 the print dialog opens
+// automatically AFTER the receipt has rendered, so you can see it and print it.
 export default function ReceiptPage() {
   const { id } = useParams();
   const [order, setOrder] = useState(null);
@@ -17,8 +20,8 @@ export default function ReceiptPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetch(`/api/admin/orders/${encodeURIComponent(id)}`, { cache: 'no-store' }),
-      fetch('/api/admin/settings', { cache: 'no-store' }),
+      fetch(`/api/admin/orders/${encodeURIComponent(id)}`, { cache: 'no-store', credentials: 'same-origin' }),
+      fetch('/api/admin/settings', { cache: 'no-store', credentials: 'same-origin' }),
     ])
       .then(async ([orderResponse, settingsResponse]) => {
         if (orderResponse.status === 401) { window.location.href = '/admin/login'; return; }
@@ -28,24 +31,49 @@ export default function ReceiptPage() {
         if (!active) return;
         setOrder(orderData.order);
         setSettings(settingsData.settings || {});
-        if (new URLSearchParams(window.location.search).get('print') === '1') setTimeout(() => window.print(), 400);
       })
       .catch((e) => active && setError(e.message || 'Could not load the receipt.'));
     return () => { active = false; };
   }, [id]);
 
-  if (error) return <main className="p-8 text-center text-red-700" role="alert">{error}</main>;
-  if (!order) return <main className="p-8 text-center text-stone-500">Loading receipt…</main>;
+  // Open the print dialog only after the receipt is really on screen.
+  useEffect(() => {
+    if (!order) return undefined;
+    if (new URLSearchParams(window.location.search).get('print') !== '1') return undefined;
+    const timer = setTimeout(() => window.print(), 700);
+    return () => clearTimeout(timer);
+  }, [order]);
+
+  if (error) {
+    return (
+      <main className="mx-auto max-w-md px-4 pt-32 pb-16 text-center">
+        <p className="text-red-700" role="alert">{error}</p>
+        <Link href="/admin/pos" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-orange-700"><ArrowLeft size={15} /> Back to POS</Link>
+      </main>
+    );
+  }
+  if (!order) {
+    return <main className="flex min-h-[60vh] items-center justify-center pt-24 text-stone-500"><Loader2 className="mr-2 animate-spin" size={18} /> Loading receipt…</main>;
+  }
 
   return (
-    <main className="min-h-screen bg-stone-100 p-4 print:bg-white print:p-0">
-      <style>{`@media print { @page { size: 80mm auto; margin: 4mm; } .no-print { display: none !important; } }`}</style>
+    <main className="min-h-screen bg-stone-100 px-4 pb-16 pt-8 print:bg-white print:p-0">
+      <style>{`
+        @media print {
+          @page { size: 80mm auto; margin: 4mm; }
+          body * { visibility: hidden !important; }
+          #receipt, #receipt * { visibility: visible !important; }
+          #receipt { position: absolute; left: 0; top: 0; width: 100%; max-width: none; box-shadow: none !important; }
+          .no-print { display: none !important; }
+        }
+      `}</style>
 
-      <div className="no-print mx-auto mb-4 flex max-w-[80mm] justify-end">
-        <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-bold text-white"><Printer size={15} /> Print</button>
+      <div className="no-print mx-auto mb-4 flex max-w-[80mm] items-center justify-between gap-2">
+        <Link href="/admin/pos" className="inline-flex items-center gap-1.5 text-sm font-bold text-stone-600 hover:text-orange-700"><ArrowLeft size={15} /> POS</Link>
+        <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-bold text-white hover:bg-orange-700"><Printer size={15} /> Print / Save PDF</button>
       </div>
 
-      <article className="mx-auto w-full max-w-[80mm] bg-white p-4 font-mono text-[12px] leading-5 text-black shadow print:shadow-none">
+      <article id="receipt" className="mx-auto w-full max-w-[80mm] bg-white p-4 font-mono text-[12px] leading-5 text-black shadow">
         <header className="text-center">
           <h1 className="text-base font-bold">{settings?.restaurantName || 'Orderly Kitchen'}</h1>
           {settings?.address && <p>{settings.address}</p>}
@@ -63,7 +91,7 @@ export default function ReceiptPage() {
         <hr className="my-2 border-dashed border-black" />
         <table className="w-full">
           <tbody>
-            {order.items.map((item, index) => (
+            {(order.items || []).map((item, index) => (
               <tr key={`${item.name}-${index}`} className="align-top">
                 <td className="pr-2">{item.quantity} × {item.name}</td>
                 <td className="text-right">{money(item.price * item.quantity)}</td>

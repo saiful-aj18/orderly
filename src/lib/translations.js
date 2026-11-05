@@ -31,11 +31,13 @@ export const translations = {
     closeNavMenu: 'Close navigation menu',
     shoppingCart: 'Shopping cart',
     account: 'Account',
+    myProfile: 'My profile',
 
     /* ---------- Footer ---------- */
     footerTagline: 'Freshly made. Easily ordered.',
     designedBy: 'Designed & developed by',
     connectWhatsapp: 'Connect on WhatsApp',
+    connectMessenger: 'Message us on Messenger',
     craftedBefore: 'Crafted with care',
     craftedAfter: 'for better food experiences.',
 
@@ -249,11 +251,13 @@ export const translations = {
     closeNavMenu: 'নেভিগেশন মেনু বন্ধ করুন',
     shoppingCart: 'শপিং কার্ট',
     account: 'অ্যাকাউন্ট',
+    myProfile: 'আমার প্রোফাইল',
 
     /* ---------- Footer ---------- */
     footerTagline: 'টাটকা তৈরি, সহজে অর্ডার।',
     designedBy: 'ডিজাইন ও ডেভেলপমেন্ট',
     connectWhatsapp: 'হোয়াটসঅ্যাপে যোগাযোগ করুন',
+    connectMessenger: 'মেসেঞ্জারে মেসেজ করুন',
     craftedBefore: 'যত্নে তৈরি',
     craftedAfter: 'আরও ভালো খাবারের অভিজ্ঞতার জন্য।',
 

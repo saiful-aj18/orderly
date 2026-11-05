@@ -23,7 +23,11 @@ export default function Header() {
   const { t, formatNumber } = useLanguage();
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  // Who is signed in on this browser: 'admin', 'delivery' or null (guest / customer).
+  const [role, setRole] = useState(null);
+  const [riderName, setRiderName] = useState('');
+  const isAdmin = role === 'admin';
+  const isRider = role === 'delivery';
   const menuRef = useRef(null);
 
   const name =
@@ -37,38 +41,47 @@ export default function Header() {
     setMenuOpen(false);
   }, [pathname]);
 
-  // Check whether the current visitor is a logged-in admin.
+  // Check who is signed in (admin or delivery man). Re-checks on route change,
+  // when the tab regains focus and when the delivery page signs in / out.
   useEffect(() => {
     if (isAdminRoute) return undefined;
 
+    let active = true;
     const controller = new AbortController();
 
-    async function checkAdmin() {
+    async function check() {
       try {
-        const res = await fetch('/api/admin/me', {
-          method: 'GET',
-          cache: 'no-store',
-          credentials: 'same-origin',
-          signal: controller.signal,
-        });
-
-        if (!res.ok) {
-          setIsAdmin(false);
-          return;
+        const adminRes = await fetch('/api/admin/me', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal });
+        if (adminRes.ok) {
+          const data = await adminRes.json().catch(() => ({}));
+          if (data.authenticated !== false) {
+            if (active) { setRole('admin'); setRiderName(''); }
+            return;
+          }
         }
 
-        const data = await res.json().catch(() => ({}));
-        setIsAdmin(data.authenticated !== false);
+        const riderRes = await fetch('/api/delivery/me', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal });
+        if (riderRes.ok) {
+          const data = await riderRes.json().catch(() => ({}));
+          if (active && data.rider) { setRole('delivery'); setRiderName(data.rider.name || ''); return; }
+        }
+
+        if (active) { setRole(null); setRiderName(''); }
       } catch (err) {
-        if (err.name !== 'AbortError') {
-          setIsAdmin(false);
-        }
+        if (err.name !== 'AbortError' && active) { setRole(null); setRiderName(''); }
       }
     }
 
-    checkAdmin();
+    check();
+    window.addEventListener('orderly-auth-changed', check);
+    window.addEventListener('focus', check);
 
-    return () => controller.abort();
+    return () => {
+      active = false;
+      controller.abort();
+      window.removeEventListener('orderly-auth-changed', check);
+      window.removeEventListener('focus', check);
+    };
   }, [pathname, isAdminRoute]);
 
   // Close the menu with the Escape key.
@@ -160,6 +173,16 @@ export default function Header() {
     </svg>
   );
 
+
+  const profileIcon = (
+    <span
+      aria-hidden="true"
+      className="grid h-6 w-6 place-items-center rounded-full bg-orange-600 text-[11px] font-black uppercase text-white"
+    >
+      {(riderName || 'R').trim().charAt(0)}
+    </span>
+  );
+
   return (
     <header className="pre-anim fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 md:pt-5">
       <div className="mx-auto flex min-h-[68px] max-w-7xl items-center justify-between gap-3 rounded-full px-4 shadow-[0_10px_30px_-12px_rgba(30,20,10,0.35)] backdrop-blur-xl sm:px-6 md:min-h-[76px] md:px-7">
@@ -203,9 +226,19 @@ export default function Header() {
             {t('findUs')}
           </Link>
 
-          <Link href="/account" className={navLinkClass}>
-            {t('account')}
-          </Link>
+          {/* Account slot: guest -> Account, delivery man -> own profile, admin -> Dashboard only */}
+          {!isAdmin && !isRider && (
+            <Link href="/account" className={navLinkClass}>
+              {t('account')}
+            </Link>
+          )}
+
+          {isRider && (
+            <Link href="/delivery" className={`${navLinkClass} inline-flex items-center gap-2`}>
+              {profileIcon}
+              <span className="max-w-[110px] truncate">{riderName ? riderName.split(' ')[0] : t('myProfile')}</span>
+            </Link>
+          )}
 
           {isAdmin && (
             <Link href="/admin" className={dashboardLinkClass}>
@@ -313,15 +346,32 @@ export default function Header() {
               </span>
             </Link>
 
-            <Link
-              data-menu-item
-              href="/account"
-              onClick={closeMenu}
-              className={mobileLinkClass}
-            >
-              {t('account')}
-              <span aria-hidden="true" className="text-lg text-stone-500">→</span>
-            </Link>
+            {!isAdmin && !isRider && (
+              <Link
+                data-menu-item
+                href="/account"
+                onClick={closeMenu}
+                className={mobileLinkClass}
+              >
+                {t('account')}
+                <span aria-hidden="true" className="text-lg text-stone-500">→</span>
+              </Link>
+            )}
+
+            {isRider && (
+              <Link
+                data-menu-item
+                href="/delivery"
+                onClick={closeMenu}
+                className={mobileLinkClass}
+              >
+                <span className="flex items-center gap-3">
+                  {profileIcon}
+                  {riderName || t('myProfile')}
+                </span>
+                <span aria-hidden="true" className="text-lg text-stone-500">→</span>
+              </Link>
+            )}
 
             <Link
               data-menu-item
