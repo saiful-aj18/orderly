@@ -34,6 +34,13 @@ export default function CheckoutPage() {
   const [savedOrderId, setSavedOrderId] = useState('');
   const [orderSent, setOrderSent] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('cod');
+  // Where the order message goes after it is saved: 'whatsapp' or 'messenger'.
+  const [channel, setChannel] = useState('whatsapp');
+  const [chatLink, setChatLink] = useState('');
+  const [chatMessage, setChatMessage] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const messengerPage = (process.env.NEXT_PUBLIC_MESSENGER_PAGE || '').trim();
 
   useEffect(() => {
     const page = pageRef.current;
@@ -117,15 +124,19 @@ export default function CheckoutPage() {
       process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ''
     ).replace(/\D/g, '');
 
-    let whatsappWindow = null;
+    let chatWindow = null;
     if (paymentMethod === 'cod') {
-      if (!whatsappNumber || whatsappNumber.includes('XXXXXXXXX')) {
+      if (channel === 'whatsapp' && (!whatsappNumber || whatsappNumber.includes('XXXXXXXXX'))) {
         setError(t('errWhatsappConfig'));
         return;
       }
+      if (channel === 'messenger' && !messengerPage) {
+        setError('Messenger is not set up yet. Please choose WhatsApp.');
+        return;
+      }
       // Open a tab during the click to reduce popup blocking.
-      whatsappWindow = window.open('about:blank', '_blank');
-      if (!whatsappWindow) {
+      chatWindow = window.open('about:blank', '_blank');
+      if (!chatWindow) {
         setError(t('errPopup'));
         return;
       }
@@ -134,12 +145,16 @@ export default function CheckoutPage() {
     setBusy(true);
     setOrderSent(false);
     setSavedOrderId('');
+    setChatLink('');
+    setChatMessage('');
+    setCopied(false);
 
     try {
       // The key changes whenever the cart or details change, so an edited cart is never mistaken for the old order.
       const attemptSignature = JSON.stringify([
         cart.map((item) => [item._id, Number(item.quantity)]),
         paymentMethod,
+        channel,
         name,
         customerPhone,
         address,
@@ -210,17 +225,20 @@ export default function CheckoutPage() {
         )}`;
       });
 
+      // WhatsApp understands *bold*, Messenger does not.
+      const bold = (text) => (channel === 'whatsapp' ? `*${text}*` : text);
+
       const message = [
-        `*New Order — ${restaurantName}*`,
+        bold(`New Order — ${restaurantName}`),
         '',
-        `*Order ID: ${result.orderId}*`,
+        bold(`Order ID: ${result.orderId}`),
         '',
-        '*Order items:*',
+        bold('Order items:'),
         ...itemLines,
         '',
-        `*Subtotal: ৳${formatPrice(result.total)}*`,
+        bold(`Subtotal: ৳${formatPrice(result.total)}`),
         '',
-        '*Customer details*',
+        bold('Customer details'),
         `Name: ${name}`,
         `Phone: ${customerPhone}`,
         `Delivery address: ${address}`,
@@ -228,22 +246,35 @@ export default function CheckoutPage() {
         '',
         'Please confirm item availability and delivery charges.',
       ]
-        .filter(Boolean)
+        .filter((line, index, all) => line !== '' || (index > 0 && all[index - 1] !== ''))
         .join('\n');
 
-      const whatsappUrl =
-        `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+      let chatUrl;
+      if (channel === 'messenger') {
+        // m.me cannot pre-fill text, so the message is copied; the customer pastes it in the chat.
+        chatUrl = `https://m.me/${encodeURIComponent(messengerPage)}?ref=${encodeURIComponent(String(result.orderId))}`;
+        try {
+          await navigator.clipboard.writeText(message);
+          setCopied(true);
+        } catch {
+          // The success box below still has a Copy button.
+        }
+      } else {
+        chatUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+      }
 
       setSavedOrderId(String(result.orderId));
+      setChatLink(chatUrl);
+      setChatMessage(message);
       idempotencyRef.current = null; // the next order gets a new key
 
       // Navigate the tab opened by the submit gesture.
-      whatsappWindow.opener = null;
-      whatsappWindow.location.href = whatsappUrl;
+      chatWindow.opener = null;
+      chatWindow.location.href = chatUrl;
 
       setOrderSent(true);
     } catch (err) {
-      if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+      if (chatWindow && !chatWindow.closed) chatWindow.close();
 
       setError(
         err.message || t('errProcessOrder')
@@ -259,7 +290,19 @@ export default function CheckoutPage() {
     clearCart();
     setOrderSent(false);
     setSavedOrderId('');
+    setChatLink('');
+    setChatMessage('');
+    setCopied(false);
     setError('');
+  }
+
+  async function copyChatMessage() {
+    try {
+      await navigator.clipboard.writeText(chatMessage);
+      setCopied(true);
+    } catch {
+      setError('Could not copy. Please select and copy the message manually.');
+    }
   }
 
   const itemCount = cart.reduce(
@@ -418,13 +461,32 @@ export default function CheckoutPage() {
               <legend className="px-1 text-sm font-bold text-stone-800">Payment method</legend>
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-3">
                 <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} className="mt-1 accent-orange-600" />
-                <span><span className="block text-sm font-bold text-stone-900">Cash on Delivery</span><span className="mt-1 block text-xs text-stone-500">Place the order and confirm it through WhatsApp.</span></span>
+                <span><span className="block text-sm font-bold text-stone-900">Cash on Delivery</span><span className="mt-1 block text-xs text-stone-500">Place the order and confirm it through WhatsApp or Messenger.</span></span>
               </label>
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-3">
                 <input type="radio" name="paymentMethod" value="sslcommerz" checked={paymentMethod === 'sslcommerz'} onChange={() => setPaymentMethod('sslcommerz')} className="mt-1 accent-orange-600" />
                 <span><span className="block text-sm font-bold text-stone-900">Pay Online (SSLCOMMERZ)</span><span className="mt-1 block text-xs text-stone-500">Pay by card, mobile banking or other methods supported by your gateway account.</span></span>
               </label>
             </fieldset>
+
+            {paymentMethod === 'cod' && (
+              <fieldset className="space-y-3 rounded-2xl border border-stone-200 p-4">
+                <legend className="px-1 text-sm font-bold text-stone-800">Send my order message via</legend>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border p-3 text-sm font-bold transition ${channel === 'whatsapp' ? 'border-green-600 bg-green-50 text-green-800' : 'border-stone-200 text-stone-700 hover:border-stone-300'}`}>
+                    <input type="radio" name="channel" value="whatsapp" checked={channel === 'whatsapp'} onChange={() => setChannel('whatsapp')} className="sr-only" />
+                    WhatsApp
+                  </label>
+                  <label className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-bold transition ${!messengerPage ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'} ${channel === 'messenger' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-stone-200 text-stone-700 hover:border-stone-300'}`}>
+                    <input type="radio" name="channel" value="messenger" disabled={!messengerPage} checked={channel === 'messenger'} onChange={() => setChannel('messenger')} className="sr-only" />
+                    Messenger
+                  </label>
+                </div>
+                {channel === 'messenger' && (
+                  <p className="text-xs leading-5 text-stone-500">Your order message is copied automatically. Paste it in the Messenger chat and send.</p>
+                )}
+              </fieldset>
+            )}
 
             <div>
               <label
@@ -469,7 +531,7 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={busy}
-              className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 py-4 text-sm font-extrabold text-white transition duration-200 focus-visible:outline-none focus-visible:ring-4 active:scale-[0.99] disabled:cursor-wait disabled:opacity-70 ${paymentMethod === 'sslcommerz' ? 'bg-orange-600 hover:bg-orange-700 focus-visible:ring-orange-500/25' : 'bg-green-600 hover:bg-green-700 focus-visible:ring-green-500/25'}`} 
+              className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 py-4 text-sm font-extrabold text-white transition duration-200 focus-visible:outline-none focus-visible:ring-4 active:scale-[0.99] disabled:cursor-wait disabled:opacity-70 ${paymentMethod === 'sslcommerz' ? 'bg-orange-600 hover:bg-orange-700 focus-visible:ring-orange-500/25' : channel === 'messenger' ? 'bg-blue-600 hover:bg-blue-700 focus-visible:ring-blue-500/25' : 'bg-green-600 hover:bg-green-700 focus-visible:ring-green-500/25'}`} 
             >
               {busy ? (
                 <>
@@ -482,7 +544,7 @@ export default function CheckoutPage() {
               ) : (
                 <>
                   <span aria-hidden="true">↗</span>
-                  {paymentMethod === 'sslcommerz' ? 'Continue to Online Payment' : t('sendOrderWhatsapp')}
+                  {paymentMethod === 'sslcommerz' ? 'Continue to Online Payment' : channel === 'messenger' ? 'Send order on Messenger' : t('sendOrderWhatsapp')}
                 </>
               )}
             </button>
@@ -500,6 +562,28 @@ export default function CheckoutPage() {
                 <p className="text-xs leading-5 text-green-700">
                   {t('orderIdMessage', { id: savedOrderId })}
                 </p>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {chatLink && (
+                    <a
+                      href={chatLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`flex min-h-11 items-center justify-center rounded-full px-4 py-2.5 text-sm font-bold text-white ${channel === 'messenger' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'}`}
+                    >
+                      {channel === 'messenger' ? 'Open Messenger again' : 'Open WhatsApp again'}
+                    </a>
+                  )}
+                  {channel === 'messenger' && chatMessage && (
+                    <button
+                      type="button"
+                      onClick={copyChatMessage}
+                      className="min-h-11 rounded-full border border-green-300 bg-white px-4 py-2.5 text-sm font-bold text-green-800 hover:bg-green-100"
+                    >
+                      {copied ? 'Message copied ✓' : 'Copy order message'}
+                    </button>
+                  )}
+                </div>
 
                 <button
                   type="button"

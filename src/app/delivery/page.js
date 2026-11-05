@@ -36,6 +36,7 @@ export default function DeliveryPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Login failed.');
       setPassword(''); await load();
+      window.dispatchEvent(new Event('orderly-auth-changed'));
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
@@ -54,6 +55,7 @@ export default function DeliveryPage() {
   async function logout() {
     await fetch('/api/delivery/logout', { method: 'POST' });
     setRider(null); setOrders([]);
+    window.dispatchEvent(new Event('orderly-auth-changed'));
   }
 
   if (!rider) return <main className="relative mx-auto flex min-h-[75vh] max-w-md items-center px-4 pt-32 pb-12 sm:px-6 sm:pt-36 sm:pb-16 lg:pt-40 lg:pb-20">
@@ -75,6 +77,7 @@ export default function DeliveryPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-300">Orderly Delivery</p>
         <h1 className="mt-2 text-2xl font-bold text-white">Hello, {rider.name}</h1>
         <p className="mt-1 text-sm text-white/75">Your assigned deliveries and recent history</p>
+        <p className="mt-2 text-xs text-white/60">{[rider.email, rider.phone].filter(Boolean).join(' · ')}</p>
       </div>
       <div className="flex gap-2">
         <button onClick={() => load().catch((e) => setError(e.message))} className="rounded-xl border border-white/20 p-3 text-white hover:bg-white/10" aria-label="Refresh orders"><RefreshCw size={18} /></button>

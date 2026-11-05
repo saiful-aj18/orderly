@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { connectDB } from '@/lib/mongodb';
 import { requireAdmin } from '@/lib/admin-guard';
 import Order from '@/models/Order';
+import DeliveryMan from '@/models/DeliveryMan'; // must be registered before populate('deliveryManId')
 import { releaseStock } from '@/lib/stock';
 
 export const dynamic = 'force-dynamic';
@@ -98,7 +99,8 @@ export async function GET(request, { params }) {
     }
 
     await connectDB();
-    const order = await Order.findById(id).populate('deliveryManId', 'name phone email').lean();
+    void DeliveryMan; // keep the import (registers the model so populate works)
+    const order = await Order.findById(id).populate({ path: 'deliveryManId', model: DeliveryMan, select: 'name phone email' }).lean();
     if (!order) return NextResponse.json({ message: 'Order not found.' }, { status: 404 });
 
     return NextResponse.json({

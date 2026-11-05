@@ -1,14 +1,22 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/components/provider/languageproviders';
 
 export default function Footer() {
   const { t } = useLanguage();
+  const pathname = usePathname();
 
   const restaurantName =
     process.env.NEXT_PUBLIC_RESTAURANT_NAME || 'Orderly Kitchen';
 
   const whatsappNumber = '8801844824334';
+
+  // Facebook Page username or ID, e.g. "orderlykitchen" -> https://m.me/orderlykitchen
+  const messengerPage = (process.env.NEXT_PUBLIC_MESSENGER_PAGE || '').trim();
+
+  // No storefront footer inside the admin area (it also printed on receipts).
+  if (pathname?.startsWith('/admin')) return null;
 
   return (
     <footer className="relative mt-16 overflow-hidden border-t border-stone-200/70 bg-[#faf8f5]/80 backdrop-blur-2xl sm:mt-20">
@@ -76,6 +84,20 @@ export default function Footer() {
               <span>{t('connectWhatsapp')}</span>
               <span className="tabular-nums">01844-824334</span>
             </a>
+
+            {messengerPage && (
+              <a
+                href={`https://m.me/${encodeURIComponent(messengerPage)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-stone-700 transition hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px] text-blue-600" aria-hidden="true">
+                  <path d="M12 0C5.373 0 0 4.974 0 11.111c0 3.498 1.744 6.614 4.469 8.652V24l4.088-2.242c1.092.3 2.246.464 3.443.464 6.627 0 12-4.974 12-11.111C24 4.974 18.627 0 12 0zm1.191 14.963l-3.055-3.26-5.963 3.26L10.732 8l3.131 3.259L19.752 8l-6.561 6.963z" />
+                </svg>
+                <span>{t('connectMessenger')}</span>
+              </a>
+            )}
           </div>
         </div>
 
