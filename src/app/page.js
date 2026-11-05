@@ -353,7 +353,7 @@ export default function HomePage() {
                   pointer-events-none absolute
                   inset-0 rotate-2
                   rounded-[1.5rem]
-                  border border-white/10
+                  border 
                   sm:-inset-2 sm:rounded-[2rem]
                   md:-inset-4 md:rounded-[2.5rem]
                 "
