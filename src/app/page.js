@@ -362,7 +362,7 @@ export default function HomePage() {
             <div className="flex flex-col justify-between rounded-2xl bg-[#2a221f] p-6 sm:p-8 border border-white/10 transition hover:border-orange-500/50 shadow-lg">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
-                  {t('menuCollectionTitle') || 'Menu Collection'}
+                  {t('menuCollectionTitle')}
                 </span>
                 <Sparkles className="h-6 w-6 text-orange-400 animate-pulse" />
               </div>
@@ -371,7 +371,7 @@ export default function HomePage() {
                   {currentCount}+
                 </span>
                 <p className="mt-2 text-sm sm:text-base font-semibold text-stone-300">
-                  {t('itemsAvailableText') || 'Items Available'}
+                  {t('itemsAvailableText')}
                 </p>
               </div>
             </div>
@@ -380,16 +380,16 @@ export default function HomePage() {
             <div className="flex flex-col justify-between rounded-2xl bg-[#2a221f] p-6 sm:p-8 border border-white/10 transition hover:border-emerald-500/50 shadow-lg">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
-                  {t('deliveryFeeHeader') || 'Delivery Fee'}
+                  {t('deliveryFeeHeader') }
                 </span>
                 <ShieldCheck className="h-6 w-6 text-emerald-400" />
               </div>
               <div className="mt-6">
                 <span className="text-4xl sm:text-5xl font-black text-white">
-                  ৳২০
+                  {t('deliveryFee')}
                 </span>
                 <p className="mt-2 text-sm sm:text-base font-semibold text-stone-300">
-                  {t('deliveryChargeText') || 'Delivery Charge'}
+                  {t('deliveryChargeText') }
                 </p>
               </div>
             </div>
@@ -398,16 +398,16 @@ export default function HomePage() {
             <div className="flex flex-col justify-between rounded-2xl bg-[#2a221f] p-6 sm:p-8 border border-white/10 transition hover:border-amber-500/50 shadow-lg md:col-span-2 lg:col-span-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
-                  {t('expressLabel') || 'Express'}
+                  {t('expressLabel')}
                 </span>
                 <Bike className="h-6 w-6 text-amber-400" />
               </div>
               <div className="mt-6">
                 <span className="text-3xl sm:text-4xl font-black text-white">
-                  {t('fastDeliveryTitle') || 'Fast Delivery'}
+                  {t('fastDeliveryTitle')}
                 </span>
                 <p className="mt-2 text-sm sm:text-base font-semibold text-stone-300">
-                  {t('fastDeliverySub') || 'Straight to your door'}
+                  {t('fastDeliverySub')}
                 </p>
               </div>
             </div>
