@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Bike, ShieldCheck, Sparkles } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
 import { useLanguage } from '@/components/provider/languageproviders';
 import StoreMap from '@/components/StoreMap';
@@ -34,6 +35,28 @@ export default function HomeClient({ initialProducts = null }) {
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(!initialProducts);
+
+  // Dynamic menu item count from database props / state
+  const totalItems = products.length || 32;
+  const [currentCount, setCurrentCount] = useState(1);
+
+  // Animate counter up from 1 to totalItems
+  useEffect(() => {
+    let start = 1;
+    const duration = 1500;
+    const stepTime = Math.max(Math.floor(duration / totalItems), 30);
+
+    const timer = setInterval(() => {
+      start += 1;
+      if (start <= totalItems) {
+        setCurrentCount(start);
+      } else {
+        clearInterval(timer);
+      }
+    }, stepTime);
+
+    return () => clearInterval(timer);
+  }, [totalItems]);
 
   // Load products from the existing API.
   useEffect(() => {
@@ -198,11 +221,6 @@ export default function HomeClient({ initialProducts = null }) {
       className="overflow-x-clip bg-[#faf8f5] text-stone-900"
     >
       {/* ================= HERO SECTION ================= */}
-      {/*
-        The header is `fixed` (~84px tall on mobile, ~96px on desktop),
-        so the hero needs top padding bigger than that. Otherwise the
-        green badge slides under the header.
-      */}
       <section className="relative isolate overflow-hidden bg-[#211a17] pt-24 text-white sm:pt-28 md:pt-32">
         {/* Ambient orange glow */}
         <div
@@ -346,24 +364,7 @@ export default function HomeClient({ initialProducts = null }) {
             data-hero-visual
             className="relative mx-auto w-full max-w-lg px-1 sm:px-0"
           >
-            {/*
-              Inner wrapper = frame + image + badge share the same
-              positioning context, so the badge always sits on the image.
-            */}
             <div className="relative">
-              {/* Decorative frame */}
-              <div
-                aria-hidden="true"
-                className="
-                  pointer-events-none absolute
-                  inset-0 rotate-2
-                  rounded-[1.5rem]
-                  
-                  sm:-inset-2 sm:rounded-[2rem]
-                  md:-inset-4 md:rounded-[2.5rem]
-                "
-              />
-
               <img
                 data-hero-image
                 src={optimizeImage(
@@ -383,7 +384,7 @@ export default function HomeClient({ initialProducts = null }) {
                 "
               />
 
-              {/* Floating badge: inside image on mobile, hangs out on desktop */}
+              {/* Floating badge */}
               <div
                 className="
                   absolute bottom-3 left-3 z-20
@@ -482,7 +483,7 @@ export default function HomeClient({ initialProducts = null }) {
           </label>
         </div>
 
-        {/* Category filters (scrollbar hidden) */}
+        {/* Category filters */}
         <div
           role="group"
           aria-label={t('filterByCategory')}
@@ -592,8 +593,7 @@ export default function HomeClient({ initialProducts = null }) {
         )}
       </section>
 
-      {/* ================= STORE MAP ================= */}
-      <StoreMap />
+      
 
       {/* ================= STORY / CTA SECTION ================= */}
       <section
@@ -634,6 +634,29 @@ export default function HomeClient({ initialProducts = null }) {
             <p className="mt-3 max-w-xl text-sm leading-7 text-stone-600 sm:text-base">
               {t('orderDescription')}
             </p>
+
+            {/* Dynamic DB Count & Delivery Badges (Bilingual) */}
+            <div className="mt-6 flex flex-wrap items-center gap-3 sm:gap-4">
+              {/* Animated Count Badge */}
+              <div className="inline-flex items-center gap-2 rounded-full bg-orange-100 px-4 py-2 text-xs sm:text-sm font-bold text-orange-900 shadow-sm transition-all">
+                <Sparkles className="h-4 w-4 text-orange-600 animate-pulse" />
+                <span>
+                  {currentCount}+ Items Available <span className="text-orange-700 font-semibold">(পণ্য উপলব্ধ)</span>
+                </span>
+              </div>
+
+              {/* Delivery Charge Badge */}
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-xs sm:text-sm font-semibold text-stone-700 shadow-sm backdrop-blur-sm">
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                <span>Delivery Charge ৳20 <span className="text-stone-500 font-normal">(ডেলিভারি চার্জ)</span></span>
+              </div>
+
+              {/* Fast Delivery Badge */}
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-xs sm:text-sm font-semibold text-stone-700 shadow-sm backdrop-blur-sm">
+                <Bike className="h-4 w-4 text-orange-600" />
+                <span>Fast Delivery <span className="text-stone-500 font-normal">(দ্রুত ডেলিভারি)</span></span>
+              </div>
+            </div>
           </div>
 
           <Link
@@ -645,13 +668,16 @@ export default function HomeClient({ initialProducts = null }) {
               px-6 py-4 text-sm font-extrabold
               text-white transition duration-200
               hover:bg-orange-700 active:scale-[.98]
-              md:w-auto
+              md:w-auto shadow-md
             "
           >
             {t('startOrder')} ↗
           </Link>
         </div>
       </section>
+
+      {/* ================= STORE MAP ================= */}
+      <StoreMap />
 
       {/* ================= TEAM SECTION ================= */}
       <div className="pt-8 sm:pt-12">
