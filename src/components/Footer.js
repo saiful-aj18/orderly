@@ -1,110 +1,234 @@
 'use client';
 
+/**
+ * File: src/components/Footer.js   (REPLACED - detailed footer)
+ *
+ * Columns: brand + social | quick links | contact | delivery area
+ * Text comes from src/lib/storefront-content.js, contact details from .env.local:
+ *   NEXT_PUBLIC_WHATSAPP_NUMBER, NEXT_PUBLIC_BKASH_NUMBER, NEXT_PUBLIC_FACEBOOK_URL,
+ *   NEXT_PUBLIC_YOUTUBE_URL, NEXT_PUBLIC_MESSENGER_PAGE, NEXT_PUBLIC_STORE_ADDRESS(_BN)
+ */
+
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Facebook, Youtube, MapPin, Phone, MessageCircle, Wallet, Clock } from 'lucide-react';
 import { useLanguage } from '@/components/provider/languageproviders';
+import {
+  deliveryArea,
+  footerContent,
+  formatLocalPhone,
+  pick,
+} from '@/lib/storefront-content';
+
+const restaurantName = process.env.NEXT_PUBLIC_RESTAURANT_NAME || 'Orderly Kitchen';
+const whatsappDigits = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '8801844824334').replace(/\D/g, '');
+const bkash = (process.env.NEXT_PUBLIC_BKASH_NUMBER || '').trim();
+const messengerPage = (process.env.NEXT_PUBLIC_MESSENGER_PAGE || '').trim();
+const facebookUrl =
+  (process.env.NEXT_PUBLIC_FACEBOOK_URL || '').trim() ||
+  (messengerPage ? `https://www.facebook.com/${encodeURIComponent(messengerPage)}` : '');
+const youtubeUrl = (process.env.NEXT_PUBLIC_YOUTUBE_URL || '').trim();
+const envAddress = process.env.NEXT_PUBLIC_STORE_ADDRESS;
+const envAddressBn = process.env.NEXT_PUBLIC_STORE_ADDRESS_BN;
+const envHours = process.env.NEXT_PUBLIC_STORE_HOURS;
+const envHoursBn = process.env.NEXT_PUBLIC_STORE_HOURS_BN;
+
+const phoneLocal = formatLocalPhone(whatsappDigits);
+
+function ColumnTitle({ children }) {
+  return (
+    <h3 className="text-xs font-black uppercase tracking-[0.18em] text-orange-300">
+      {children}
+    </h3>
+  );
+}
+
+function SocialLink({ href, label, children }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-stone-200 transition hover:border-orange-400 hover:bg-orange-500 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/30"
+    >
+      {children}
+    </a>
+  );
+}
+
+function ContactRow({ icon: Icon, href, external, children }) {
+  const content = (
+    <>
+      <Icon aria-hidden="true" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-orange-300" />
+      <span className="min-w-0 break-words">{children}</span>
+    </>
+  );
+
+  const className = 'flex items-start gap-3 text-sm leading-6 text-stone-300';
+
+  if (!href) return <li className={className}>{content}</li>;
+
+  return (
+    <li>
+      <a
+        href={href}
+        {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        className={`${className} transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`}
+      >
+        {content}
+      </a>
+    </li>
+  );
+}
 
 export default function Footer() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const pathname = usePathname();
-
-  const restaurantName =
-    process.env.NEXT_PUBLIC_RESTAURANT_NAME || 'Orderly Kitchen';
-
-  const whatsappNumber = '8801844824334';
-
-  // Facebook Page username or ID, e.g. "orderlykitchen" -> https://m.me/orderlykitchen
-  const messengerPage = (process.env.NEXT_PUBLIC_MESSENGER_PAGE || '').trim();
 
   // No storefront footer inside the admin area (it also printed on receipts).
   if (pathname?.startsWith('/admin')) return null;
 
+  const address =
+    (language === 'bn' && envAddressBn) || envAddress || t('defaultAddress');
+  const hours =
+    (language === 'bn' && envHoursBn) || envHours || t('defaultHours');
+
   return (
-    <footer className="relative mt-16 overflow-hidden border-t border-stone-200/70 bg-[#faf8f5]/80 backdrop-blur-2xl sm:mt-20">
+    <footer className="relative mt-16 overflow-hidden bg-[#211a17] text-stone-300 sm:mt-20">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-20 left-1/3 h-40 w-64 rounded-full bg-orange-100/50 blur-3xl"
+        className="pointer-events-none absolute -top-24 right-1/4 h-48 w-72 rounded-full bg-orange-500/10 blur-3xl"
       />
 
-      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-9 md:px-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          {/* Copyright */}
+      <div className="relative mx-auto max-w-7xl px-4 pb-6 pt-12 sm:px-6 sm:pt-14 md:px-8">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_.8fr_1.1fr_1.2fr] lg:gap-12">
+          {/* Brand */}
           <div>
-            <p className="text-sm font-bold text-stone-800">
-              © {new Date().getFullYear()} {restaurantName}
+            <p className="text-xl font-black tracking-tight text-white">{restaurantName}</p>
+
+            <p className="mt-3 max-w-xs text-sm leading-6 text-stone-400">
+              {pick(footerContent.tagline, language)}
             </p>
 
-            <p className="mt-1.5 text-xs text-stone-600">
-              {t('footerTagline')}
-            </p>
+            {(facebookUrl || youtubeUrl) && (
+              <div className="mt-6">
+                <ColumnTitle>{pick(footerContent.follow, language)}</ColumnTitle>
+
+                <div className="mt-3 flex gap-3">
+                  {facebookUrl && (
+                    <SocialLink href={facebookUrl} label="Facebook">
+                      <Facebook aria-hidden="true" className="h-5 w-5" />
+                    </SocialLink>
+                  )}
+
+                  {youtubeUrl && (
+                    <SocialLink href={youtubeUrl} label="YouTube">
+                      <Youtube aria-hidden="true" className="h-5 w-5" />
+                    </SocialLink>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Developer credit */}
-          <div className="flex flex-col gap-3 sm:items-end">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-stone-600">
-              {t('designedBy')}
-            </p>
+          {/* Quick links */}
+          <nav aria-label={pick(footerContent.quickLinks, language)}>
+            <ColumnTitle>{pick(footerContent.quickLinks, language)}</ColumnTitle>
 
+            <ul className="mt-4 space-y-2.5">
+              {footerContent.links.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-8 items-center text-sm text-stone-300 transition hover:text-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                  >
+                    {pick(link.label, language)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* Contact */}
+          <div>
+            <ColumnTitle>{pick(footerContent.contact, language)}</ColumnTitle>
+
+            <ul className="mt-4 space-y-3.5">
+              <ContactRow icon={MapPin}>{address}</ContactRow>
+
+              <ContactRow icon={Clock}>{hours}</ContactRow>
+
+              {whatsappDigits && (
+                <ContactRow
+                  icon={MessageCircle}
+                  href={`https://wa.me/${whatsappDigits}`}
+                  external
+                >
+                  {pick(footerContent.whatsapp, language)}:{' '}
+                  <span className="tabular-nums">{phoneLocal}</span>
+                </ContactRow>
+              )}
+
+              {whatsappDigits && (
+                <ContactRow icon={Phone} href={`tel:+${whatsappDigits}`}>
+                  {pick(footerContent.call, language)}:{' '}
+                  <span className="tabular-nums">{phoneLocal}</span>
+                </ContactRow>
+              )}
+
+              {bkash && (
+                <ContactRow icon={Wallet} href={`tel:${bkash.replace(/\s/g, '')}`}>
+                  {pick(footerContent.bkash, language)}:{' '}
+                  <span className="tabular-nums">{bkash}</span>
+                </ContactRow>
+              )}
+
+              {messengerPage && (
+                <ContactRow
+                  icon={Facebook}
+                  href={`https://m.me/${encodeURIComponent(messengerPage)}`}
+                  external
+                >
+                  {t('connectMessenger')}
+                </ContactRow>
+              )}
+            </ul>
+          </div>
+
+          {/* Delivery area */}
+          <div>
+            <ColumnTitle>{pick(deliveryArea.title, language)}</ColumnTitle>
+
+            <ul className="mt-4 space-y-2.5 text-sm leading-6 text-stone-300">
+              <li>{pick(deliveryArea.northSouth, language)}</li>
+              <li>{pick(deliveryArea.eastWest, language)}</li>
+              <li className="font-bold text-orange-200">{pick(deliveryArea.insideFee, language)}</li>
+            </ul>
+
+            <p className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-stone-400">
+              {pick(deliveryArea.highRise, language)}
+            </p>
+          </div>
+        </div>
+
+        {/* Bottom bar */}
+        <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-5 text-xs text-stone-400 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} {restaurantName}. {pick(footerContent.rights, language)}
+          </p>
+
+          <p className="flex flex-wrap items-center gap-x-1.5">
+            <span>{t('designedBy')}</span>
             <a
               href="https://saiful-portfolio-aj18.vercel.app"
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex w-fit items-center gap-2 rounded-full border border-white/90 bg-white/70 px-4 py-2.5 text-sm font-extrabold text-stone-800 shadow-sm backdrop-blur-xl transition duration-200 hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/20"
+              className="font-bold text-stone-200 transition hover:text-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
             >
-              <span>Saiful</span>
-
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                aria-hidden="true"
-              >
-                <path d="M7 17 17 7M7 7h10v10" />
-              </svg>
+              Saiful ↗
             </a>
-
-            <a
-              href={`https://wa.me/${whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-stone-700 transition hover:text-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                className="h-[18px] w-[18px] text-green-600"
-                aria-hidden="true"
-              >
-                <path d="M20.52 3.48A11.86 11.86 0 0 0 12.07 0C5.5 0 .15 5.35.15 11.93c0 2.1.55 4.15 1.6 5.95L.05 24l6.27-1.64a11.9 11.9 0 0 0 5.74 1.46h.01c6.57 0 11.92-5.35 11.93-11.93a11.86 11.86 0 0 0-3.48-8.41ZM12.07 21.8a9.9 9.9 0 0 1-5.05-1.38l-.36-.21-3.72.98.99-3.63-.24-.37a9.87 9.87 0 0 1-1.52-5.26c0-5.48 4.46-9.94 9.95-9.94a9.88 9.88 0 0 1 7.03 2.92 9.88 9.88 0 0 1 2.91 7.04c0 5.48-4.46 9.94-9.94 9.94Zm5.46-7.45c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.66.15-.2.3-.76.97-.93 1.17-.17.2-.34.22-.64.07-.3-.15-1.26-.47-2.4-1.49-.89-.79-1.49-1.77-1.67-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.34.45-.51.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.79.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z" />
-              </svg>
-
-              <span>{t('connectWhatsapp')}</span>
-              <span className="tabular-nums">01844-824334</span>
-            </a>
-
-            {messengerPage && (
-              <a
-                href={`https://m.me/${encodeURIComponent(messengerPage)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-stone-700 transition hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-              >
-                <svg viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px] text-blue-600" aria-hidden="true">
-                  <path d="M12 0C5.373 0 0 4.974 0 11.111c0 3.498 1.744 6.614 4.469 8.652V24l4.088-2.242c1.092.3 2.246.464 3.443.464 6.627 0 12-4.974 12-11.111C24 4.974 18.627 0 12 0zm1.191 14.963l-3.055-3.26-5.963 3.26L10.732 8l3.131 3.259L19.752 8l-6.561 6.963z" />
-                </svg>
-                <span>{t('connectMessenger')}</span>
-              </a>
-            )}
-          </div>
-        </div>
-
-        <div className="mt-7 border-t border-stone-200/70 pt-4 text-center sm:mt-6 sm:text-left">
-          <p className="text-[11px] leading-5 text-stone-600">
-            {t('craftedBefore')} <span className="text-orange-500">♥</span>{' '}
-            {t('craftedAfter')}
           </p>
         </div>
       </div>

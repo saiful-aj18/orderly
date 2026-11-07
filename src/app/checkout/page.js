@@ -14,10 +14,12 @@ import Link from 'next/link';
 import { gsap } from 'gsap';
 import { useStore } from '@/components/StoreProvider';
 import { useLanguage } from '@/components/provider/languageproviders';
+import LocationButton, { mapsUrl } from '@/components/LocationButton';
+import { deliveryArea, locationText, pick } from '@/lib/storefront-content';
 
 export default function CheckoutPage() {
   const { cart, total, clearCart } = useStore();
-  const { t, formatNumber } = useLanguage();
+  const { t, formatNumber, language } = useLanguage();
   const pageRef = useRef(null);
   // One key per order attempt: a double click or retry returns the SAME order instead of a duplicate.
   const idempotencyRef = useRef(null);
@@ -28,6 +30,9 @@ export default function CheckoutPage() {
     address: '',
     notes: '',
   });
+
+  // { lat, lng, accuracy } from the "Add my current location" button, or null.
+  const [location, setLocation] = useState(null);
 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -159,6 +164,7 @@ export default function CheckoutPage() {
         customerPhone,
         address,
         notes,
+        location ? [location.lat, location.lng] : null,
       ]);
 
       if (!idempotencyRef.current || idempotencyRef.current.signature !== attemptSignature) {
@@ -168,6 +174,12 @@ export default function CheckoutPage() {
             : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
         idempotencyRef.current = { signature: attemptSignature, key: random };
       }
+
+      // The map link is saved with the address, so the admin / rider sees it too.
+      const mapLink = location ? mapsUrl(location) : '';
+      const addressForOrder = mapLink
+        ? `${address}\n${pick(locationText.messageLabel, 'en')}: ${mapLink}`
+        : address;
 
       // Save order in MongoDB before opening WhatsApp.
       const response = await fetch('/api/orders', {
@@ -180,7 +192,7 @@ export default function CheckoutPage() {
           customer: {
             name,
             phone: customerPhone,
-            address,
+            address: addressForOrder,
             notes,
           },
           paymentMethod: paymentMethod === 'sslcommerz' ? 'sslcommerz' : 'cod',
@@ -242,6 +254,7 @@ export default function CheckoutPage() {
         `Name: ${name}`,
         `Phone: ${customerPhone}`,
         `Delivery address: ${address}`,
+        mapLink ? `${pick(locationText.messageLabel, 'en')}: ${mapLink}` : '',
         notes ? `Order notes: ${notes}` : '',
         '',
         'Please confirm item availability and delivery charges.',
@@ -448,13 +461,31 @@ export default function CheckoutPage() {
                 autoComplete="street-address"
                 required
                 minLength={5}
-                maxLength={500}
+                maxLength={420}
                 rows={3}
                 value={form.address}
                 onChange={update}
                 placeholder={t('addressPlaceholder')}
                 className="w-full resize-y rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-stone-400 hover:border-stone-300 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/10"
               />
+
+              {/* Current location (optional) */}
+              <div className="mt-3">
+                <LocationButton value={location} onChange={setLocation} />
+              </div>
+
+              {/* Delivery area info */}
+              <div className="mt-4 space-y-1.5 rounded-xl border border-orange-100 bg-orange-50/60 p-3.5 text-xs leading-5 text-stone-700">
+                <p className="font-black text-orange-800">
+                  <span aria-hidden="true">🛵 </span>
+                  {pick(deliveryArea.title, language)}
+                </p>
+                <p>{pick(deliveryArea.northSouth, language)}</p>
+                <p>{pick(deliveryArea.eastWest, language)}</p>
+                <p className="font-bold text-stone-900">{pick(deliveryArea.insideFee, language)}</p>
+                <p>{pick(deliveryArea.outside, language)}</p>
+                <p className="text-stone-500">{pick(deliveryArea.highRise, language)}</p>
+              </div>
             </div>
 
             <fieldset className="space-y-3 rounded-2xl border border-stone-200 p-4">

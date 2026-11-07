@@ -17,6 +17,8 @@ import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import StoreMap from '@/components/StoreMap';
+import TeamSection from '@/components/TeamSection';
+import FaqSection from '@/components/FaqSection';
 import ProductCard from '@/components/ProductCard';
 import HeroMedia from '@/components/HeroMedia';
 import { useLanguage } from '@/components/provider/languageproviders';
@@ -627,6 +629,14 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
+
+      {/* ================= TEAM SECTION ================= */}
+      <div className="pt-8 sm:pt-12">
+        <TeamSection />
+      </div>
+
+      {/* ================= FAQ SECTION ================= */}
+      <FaqSection />
     </main>
   );
 }
