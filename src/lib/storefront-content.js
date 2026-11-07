@@ -123,25 +123,25 @@ export const teamContent = {
   title: { en: 'Our team', bn: 'আমাদের টিম' },
   members: [
     {
-      name: { en: 'Shihab Shakil', bn: 'শিহাব শাকিল' },
+      name: { en: 'Saiful Islam', bn: 'সাইফুল ইসলাম' },
       role: { en: 'Director', bn: 'পরিচালক' },
       emoji: '👨‍💼',
       image: '',
     },
     {
-      name: { en: 'Imam Hossain', bn: 'ইমাম হোসেন' },
+      name: { en: 'Mohammad Hossain', bn: 'মোহাম্মদ হোসেন' },
       role: { en: 'Manager', bn: 'ম্যানেজার' },
       emoji: '🧑‍💼',
       image: '',
     },
     {
-      name: { en: 'Yasin Rifat', bn: 'ইয়াসিন রিফাত' },
+      name: { en: 'MD Ripon Khan', bn: 'রিপন খান' },
       role: { en: 'Supervisor', bn: 'সুপারভাইজার' },
       emoji: '📋',
       image: '',
     },
     {
-      name: { en: 'Mohammad Naim', bn: 'মোহাম্মদ নাঈম' },
+      name: { en: 'Mohammad Saif', bn: 'মোহাম্মদ সাইফ ' },
       role: { en: 'Chef', bn: 'শেফ' },
       emoji: '👨‍🍳',
       image: '',
