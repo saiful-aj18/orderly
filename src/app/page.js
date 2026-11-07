@@ -28,6 +28,7 @@ import FaqSection from "@/components/FaqSection";
 import ProductCard from "@/components/ProductCard";
 import HeroMedia from "@/components/HeroMedia";
 import { useLanguage } from "@/components/provider/languageproviders";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -68,6 +69,15 @@ export default function HomePage() {
   const totalItems = products.length || 32;
   const [currentCount, setCurrentCount] = useState(1);
   const [hasAnimated, setHasAnimated] = useState(false);
+
+  const categoryScrollRef = useRef(null);
+
+  const scrollCategories = (direction) => {
+    categoryScrollRef.current?.scrollBy({
+      left: direction * 220,
+      behavior: "smooth",
+    });
+  };
 
   // ScrollTrigger counter animation
   useEffect(() => {
@@ -365,58 +375,83 @@ export default function HomePage() {
         </div>
 
         {/* CATEGORY DESIGN - UPDATED */}
-        <div
-          role="group"
-          aria-label={t("filterByCategory")}
-          className="mt-5 flex w-full flex-nowrap gap-2 overflow-x-auto overflow-y-hidden pb-2 scrollbar-hide sm:gap-3"
-        >
-          {categories.map((item) => {
-            const isActive = category === item;
-            const CategoryIcon = getCategoryIcon(item);
+        <div className="mt-5 w-full">
+          {/* Category navigation arrows */}
+          <div className="mb-3 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => scrollCategories(-1)}
+              aria-label="Scroll categories left"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-sm transition hover:border-orange-400 hover:bg-orange-50 hover:text-orange-600 active:scale-90"
+            >
+              <ChevronLeft size={17} />
+            </button>
 
-            const itemCount =
-              item === "All"
-                ? products.length
-                : products.filter((product) => product.category === item)
-                    .length;
+            <button
+              type="button"
+              onClick={() => scrollCategories(1)}
+              aria-label="Scroll categories right"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 shadow-sm transition hover:border-orange-400 hover:bg-orange-50 hover:text-orange-600 active:scale-90"
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
 
-            return (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setCategory(item)}
-                className={`group flex h-[66px] w-[112px] min-w-[112px] shrink-0 items-center gap-2 rounded-xl border px-2.5 text-left transition-all duration-200 active:scale-95 sm:h-[72px] sm:w-[132px] sm:min-w-[132px] sm:gap-2.5 sm:rounded-2xl sm:px-3 ${
-                  isActive
-                    ? "border-[#211a17] bg-[#211a17] text-white shadow-md"
-                    : "border-stone-200 bg-white text-stone-800 hover:border-orange-300 hover:bg-orange-50/50"
-                }`}
-              >
-                <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 ${
+          {/* One-line category carousel */}
+          <div
+            ref={categoryScrollRef}
+            role="group"
+            aria-label={t("filterByCategory")}
+            className="flex w-full flex-nowrap gap-2.5 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-3"
+          >
+            {categories.map((item) => {
+              const isActive = category === item;
+              const CategoryIcon = getCategoryIcon(item);
+
+              const itemCount =
+                item === "All"
+                  ? products.length
+                  : products.filter((product) => product.category === item)
+                      .length;
+
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setCategory(item)}
+                  className={`group flex min-h-[94px] w-[112px] min-w-[112px] shrink-0 flex-col items-center justify-center gap-2 rounded-[22px] border px-2.5 py-3 text-center transition-all duration-200 active:scale-95 sm:min-h-[104px] sm:w-[130px] sm:min-w-[130px] sm:rounded-[26px] ${
                     isActive
-                      ? "bg-orange-500 text-white"
-                      : "bg-orange-50 text-orange-600 group-hover:bg-orange-100"
+                      ? "border-[#211a17] bg-[#211a17] text-white shadow-md shadow-stone-900/10"
+                      : "border-stone-200 bg-white text-stone-800 hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md"
                   }`}
                 >
-                  <CategoryIcon size={18} strokeWidth={2} />
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-bold sm:text-sm">
-                    {item === "All" ? t("all") : item}
-                  </span>
                   <span
-                    className={`mt-0.5 block text-[10px] ${
-                      isActive ? "text-stone-300" : "text-stone-500"
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors sm:h-11 sm:w-11 ${
+                      isActive
+                        ? "bg-orange-500 text-white"
+                        : "bg-orange-50 text-orange-600 group-hover:bg-orange-100"
                     }`}
                   >
-                    {itemCount} items
+                    <CategoryIcon size={20} strokeWidth={2} />
                   </span>
-                </span>
-              </button>
-            );
-          })}
+
+                  <span className="w-full min-w-0">
+                    <span className="block whitespace-normal break-words text-[11px] font-bold leading-tight sm:text-xs">
+                      {item === "All" ? t("all") : item}
+                    </span>
+                    <span
+                      className={`mt-1 block text-[9px] font-medium ${
+                        isActive ? "text-stone-300" : "text-stone-400"
+                      }`}
+                    >
+                      {itemCount} items
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* PRODUCTS */}
