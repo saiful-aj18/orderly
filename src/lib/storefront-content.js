@@ -132,13 +132,13 @@ export const teamContent = {
       name: { en: 'Mohammad Hossain', bn: 'মোহাম্মদ হোসেন' },
       role: { en: 'Manager', bn: 'ম্যানেজার' },
       emoji: '🧑‍💼',
-      image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+      image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80',
     },
     {
       name: { en: 'MD Ripon Khan', bn: 'রিপন খান' },
       role: { en: 'Supervisor', bn: 'সুপারভাইজার' },
       emoji: '📋',
-      image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&q=80',
+      image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=300&q=80',
     },
     {
       name: { en: 'Mohammad Saif', bn: 'মোহাম্মদ সাইফ ' },
