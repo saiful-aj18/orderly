@@ -387,9 +387,9 @@ export default function HomeClient({ initialProducts = null }) {
           </label>
         </div>
 
-        {/* CATEGORY DESIGN - UPDATED */}
+        {/* CATEGORY SECTION */}
         <div className="mt-5 w-full">
-          {/* Category navigation arrows */}
+          {/* Navigation Arrows */}
           <div className="mb-3 flex items-center justify-end gap-2">
             <button
               type="button"
@@ -410,12 +410,12 @@ export default function HomeClient({ initialProducts = null }) {
             </button>
           </div>
 
-          {/* One-line category carousel */}
+          {/* Category Carousel */}
           <div
             ref={categoryScrollRef}
             role="group"
             aria-label={t("filterByCategory")}
-            className="flex w-full flex-nowrap gap-2.5 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-3"
+            className="flex w-full snap-x snap-mandatory flex-nowrap gap-2 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-3"
           >
             {categories.map((item) => {
               const isActive = category === item;
@@ -433,26 +433,27 @@ export default function HomeClient({ initialProducts = null }) {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setCategory(item)}
-                  className={`group flex min-h-[94px] w-[112px] min-w-[112px] shrink-0 flex-col items-center justify-center gap-2 rounded-[22px] border px-2.5 py-3 text-center transition-all duration-200 active:scale-95 sm:min-h-[104px] sm:w-[130px] sm:min-w-[130px] sm:rounded-[26px] ${
+                  className={`group flex min-w-0 shrink-0 snap-start basis-[calc((100%-1rem)/3)] flex-col items-center justify-center gap-2 rounded-[20px] border px-1.5 py-3 text-center transition-all duration-200 active:scale-95 sm:rounded-[24px] sm:px-2 sm:py-3.5 md:basis-[calc((100%-3rem)/5)] lg:basis-[calc((100%-4.5rem)/7)] ${
                     isActive
                       ? "border-[#211a17] bg-[#211a17] text-white shadow-md shadow-stone-900/10"
-                      : "border-stone-200 bg-white text-stone-800 hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md"
+                      : "border-stone-200 bg-white text-stone-800 hover:border-orange-300 hover:shadow-md"
                   }`}
                 >
                   <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors sm:h-11 sm:w-11 ${
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors sm:h-10 sm:w-10 ${
                       isActive
                         ? "bg-orange-500 text-white"
                         : "bg-orange-50 text-orange-600 group-hover:bg-orange-100"
                     }`}
                   >
-                    <CategoryIcon size={20} strokeWidth={2} />
+                    <CategoryIcon size={19} strokeWidth={2} />
                   </span>
 
                   <span className="w-full min-w-0">
-                    <span className="block whitespace-normal break-words text-[11px] font-bold leading-tight sm:text-xs">
+                    <span className="block break-words text-[10px] font-bold leading-tight sm:text-xs">
                       {item === "All" ? t("all") : item}
                     </span>
+
                     <span
                       className={`mt-1 block text-[9px] font-medium ${
                         isActive ? "text-stone-300" : "text-stone-400"
