@@ -1,17 +1,13 @@
+import { NextResponse } from "next/server";
+import { connectDB } from "@/lib/mongodb";
+import Product from "@/models/Product";
+import { getAIClient } from "@/lib/ai-provider";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getFinalPrice, normalizeDiscount } from "@/lib/pricing";
+import { faqContent, deliveryArea } from "@/lib/storefront-content";
 
-import { NextResponse } from 'next/server';
-import { connectDB } from '@/lib/mongodb';
-import Product from '@/models/Product';
-import { getAIClient } from '@/lib/ai-provider';
-import { checkRateLimit } from '@/lib/rate-limit';
-import { getFinalPrice, normalizeDiscount } from '@/lib/pricing';
-import {
-  faqContent,
-  deliveryArea,
-} from '@/lib/storefront-content';
-
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_HISTORY_MESSAGES = 8;
@@ -23,8 +19,8 @@ function jsonError(message, status) {
 }
 
 // Convert Bangla numbers into English numbers.
-function normalizeDigits(value = '') {
-  const banglaDigits = '০১২৩৪৫৬৭৮৯';
+function normalizeDigits(value = "") {
+  const banglaDigits = "০১২৩৪৫৬৭৮৯";
 
   return String(value).replace(/[০-৯]/g, (digit) => {
     return String(banglaDigits.indexOf(digit));
@@ -38,7 +34,9 @@ function extractBudget(message) {
   const normalized = normalizeDigits(message).toLowerCase();
 
   const hasBudgetIntent =
-    /\b(under|below|within|less than|maximum|max|budget|upto|up to)\b/i.test(normalized) ||
+    /\b(under|below|within|less than|maximum|max|budget|upto|up to)\b/i.test(
+      normalized,
+    ) ||
     /(এর মধ্যে|মধ্যে|এর নিচে|নিচে|সর্বোচ্চ|বাজেট)/.test(normalized) ||
     /\b(er moddhe|er modhye|er niche|er vitore|er bhitore)\b/i.test(normalized);
 
@@ -61,17 +59,17 @@ function extractBudget(message) {
 function getRestaurantKnowledge() {
   const faqs = (faqContent.items || []).map((item) => ({
     question: {
-      en: item.q?.en || '',
-      bn: item.q?.bn || '',
+      en: item.q?.en || "",
+      bn: item.q?.bn || "",
     },
     answer: {
-      en: item.a?.en || '',
-      bn: item.a?.bn || '',
+      en: item.a?.en || "",
+      bn: item.a?.bn || "",
     },
   }));
 
   return {
-    restaurant: 'Orderly Kitchen',
+    restaurant: "Orderly Kitchen",
 
     deliveryArea: {
       title: deliveryArea.title,
@@ -88,32 +86,27 @@ function getRestaurantKnowledge() {
 
 // Parse AI's internal JSON response.
 function parseAIResponse(content) {
-  if (typeof content !== 'string' || !content.trim()) {
+  if (typeof content !== "string" || !content.trim()) {
     return {
-      reply: '',
+      reply: "",
       productIds: [],
     };
   }
 
   const cleaned = content
     .trim()
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/i, '')
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
     .trim();
 
   try {
     const parsed = JSON.parse(cleaned);
 
     return {
-      reply:
-        typeof parsed.reply === 'string'
-          ? parsed.reply.trim()
-          : '',
+      reply: typeof parsed.reply === "string" ? parsed.reply.trim() : "",
 
       productIds: Array.isArray(parsed.productIds)
-        ? parsed.productIds.filter(
-            (id) => typeof id === 'string'
-          )
+        ? parsed.productIds.filter((id) => typeof id === "string")
         : [],
     };
   } catch {
@@ -134,9 +127,9 @@ function getSafeHistory(history) {
     .filter(
       (item) =>
         item &&
-        ['user', 'assistant'].includes(item.role) &&
-        typeof item.content === 'string' &&
-        item.content.length <= MAX_MESSAGE_LENGTH
+        ["user", "assistant"].includes(item.role) &&
+        typeof item.content === "string" &&
+        item.content.length <= MAX_MESSAGE_LENGTH,
     )
     .map((item) => ({
       role: item.role,
@@ -153,33 +146,27 @@ export async function POST(request) {
     let rateLimit;
 
     try {
-      rateLimit = await checkRateLimit(request, 'ai-chat');
+      rateLimit = await checkRateLimit(request, "ai-chat");
     } catch (error) {
-      console.error(
-        'AI rate limiter error:',
-        error?.message
-      );
+      console.error("AI rate limiter error:", error?.message);
 
       return jsonError(
-        'AI service unavailable. Check rate-limit configuration.',
-        503
+        "AI service unavailable. Check rate-limit configuration.",
+        503,
       );
     }
 
     if (!rateLimit.success) {
       return NextResponse.json(
         {
-          error:
-            'অনেকগুলো মেসেজ পাঠানো হয়েছে। একটু পরে আবার চেষ্টা করুন।',
+          error: "অনেকগুলো মেসেজ পাঠানো হয়েছে। একটু পরে আবার চেষ্টা করুন।",
         },
         {
           status: 429,
           headers: {
-            'Retry-After': String(
-              rateLimit.retryAfter || 60
-            ),
+            "Retry-After": String(rateLimit.retryAfter || 60),
           },
-        }
+        },
       );
     }
 
@@ -187,44 +174,26 @@ export async function POST(request) {
     // 2. VALIDATE REQUEST
     // -----------------------------------------
 
-    const contentLength = Number(
-      request.headers.get('content-length') || 0
-    );
+    const contentLength = Number(request.headers.get("content-length") || 0);
 
     if (contentLength > 20000) {
-      return jsonError('Request too large.', 413);
+      return jsonError("Request too large.", 413);
     }
 
     const body = await request.json().catch(() => null);
 
-    if (
-      !body ||
-      typeof body !== 'object' ||
-      Array.isArray(body)
-    ) {
-      return jsonError('Invalid request body.', 400);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return jsonError("Invalid request body.", 400);
     }
 
-    const message =
-      typeof body.message === 'string'
-        ? body.message.trim()
-        : '';
+    const message = typeof body.message === "string" ? body.message.trim() : "";
 
-    if (
-      !message ||
-      message.length > MAX_MESSAGE_LENGTH
-    ) {
-      return jsonError(
-        'Message must be between 1 and 1000 characters.',
-        400
-      );
+    if (!message || message.length > MAX_MESSAGE_LENGTH) {
+      return jsonError("Message must be between 1 and 1000 characters.", 400);
     }
 
     if (!process.env.MONGODB_URI) {
-      return jsonError(
-        'MongoDB is not configured.',
-        503
-      );
+      return jsonError("MongoDB is not configured.", 503);
     }
 
     // -----------------------------------------
@@ -241,7 +210,7 @@ export async function POST(request) {
       isAvailable: true,
     })
       .select(
-        '_id name description price discountPercent category image isAvailable featured stock'
+        "_id name description price discountPercent category image isAvailable featured stock",
       )
       .sort({
         featured: -1,
@@ -253,10 +222,10 @@ export async function POST(request) {
     const availableProducts = productsFromDB.filter(
       (product) =>
         product?._id &&
-        typeof product.name === 'string' &&
+        typeof product.name === "string" &&
         product.name.trim() &&
         Number.isFinite(Number(product.price)) &&
-        Number(product.price) >= 0
+        Number(product.price) >= 0,
     );
 
     // -----------------------------------------
@@ -268,21 +237,17 @@ export async function POST(request) {
 
       name: product.name,
 
-      category: product.category || '',
+      category: product.category || "",
 
       price: getFinalPrice(product),
 
       originalPrice: Number(product.price),
 
-      discountPercent: normalizeDiscount(
-        product.discountPercent
-      ),
+      discountPercent: normalizeDiscount(product.discountPercent),
 
-      description: product.description || '',
+      description: product.description || "",
 
-      stock: Number.isFinite(Number(product.stock))
-        ? Number(product.stock)
-        : 0,
+      stock: Number.isFinite(Number(product.stock)) ? Number(product.stock) : 0,
     }));
 
     // -----------------------------------------
@@ -303,8 +268,55 @@ export async function POST(request) {
     // 7. RESTAURANT FAQ KNOWLEDGE
     // -----------------------------------------
 
-    const restaurantKnowledge =
-      getRestaurantKnowledge();
+    function getRestaurantKnowledge() {
+      const faqs = (faqContent.items || []).map((item) => ({
+        question: {
+          en: item.q?.en || "",
+          bn: item.q?.bn || "",
+        },
+        answer: {
+          en: item.a?.en || "",
+          bn: item.a?.bn || "",
+        },
+      }));
+
+      return {
+        restaurant: {
+          name: process.env.NEXT_PUBLIC_RESTAURANT_NAME || "Orderly Kitchen",
+
+          address: {
+            en: process.env.NEXT_PUBLIC_STORE_ADDRESS || "",
+
+            bn: process.env.NEXT_PUBLIC_STORE_ADDRESS_BN || "",
+          },
+
+          openingHours: {
+            en: process.env.NEXT_PUBLIC_OPENING_HOURS || "",
+
+            bn: process.env.NEXT_PUBLIC_OPENING_HOURS_BN || "",
+          },
+
+          contact: {
+            whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "",
+
+            phone: process.env.NEXT_PUBLIC_PHONE_NUMBER || "",
+          },
+
+          facebook: process.env.NEXT_PUBLIC_FACEBOOK_URL || "",
+        },
+
+        deliveryArea: {
+          title: deliveryArea.title,
+          northSouth: deliveryArea.northSouth,
+          eastWest: deliveryArea.eastWest,
+          insideFee: deliveryArea.insideFee,
+          outside: deliveryArea.outside,
+          highRise: deliveryArea.highRise,
+        },
+
+        faqs,
+      };
+    }
 
     // -----------------------------------------
     // 8. CONVERSATION HISTORY
@@ -518,6 +530,51 @@ that information is actually supplied.
 If a customer asks for a specific food that
 does not exist in the menu, explain politely.
 
+
+========================================
+RESTAURANT ADDRESS & CONTACT KNOWLEDGE
+========================================
+
+You know the official restaurant information
+provided in OFFICIAL RESTAURANT KNOWLEDGE.
+
+You must answer questions about:
+
+- Restaurant address
+- Where is your restaurant?
+- Restaurant location
+- Opening hours
+- Closing time
+- WhatsApp number
+- Contact number
+- Facebook page
+
+Examples:
+
+Customer: Where is your restaurant?
+Answer: Our restaurant is located at the
+official address provided in our restaurant information.
+
+Customer: Tomader dokan kothay?
+Answer: আমাদের রেস্টুরেন্টের ঠিকানা হলো
+restaurant information-এ দেওয়া ঠিকানা।
+
+Customer: What time do you close?
+Answer: Provide the exact closing time from
+the official opening hours.
+
+Customer: WhatsApp number dao.
+Answer: Provide the official WhatsApp number.
+
+IMPORTANT:
+
+- Never invent an address or contact number.
+- Never guess opening hours.
+- If information is missing, ask the customer
+  to contact the restaurant through available channels.
+- Reply in the customer's language.
+
+
 ========================================
 9. CUSTOMER SUPPORT
 ========================================
@@ -606,7 +663,7 @@ CURRENT CUSTOMER REQUEST
 ========================================
 
 CUSTOMER BUDGET:
-${budget !== null ? `Maximum ৳${budget}` : 'No specific budget detected'}
+${budget !== null ? `Maximum ৳${budget}` : "No specific budget detected"}
 
 AVAILABLE MENU FOR THIS REQUEST:
 ${JSON.stringify(recommendationMenu)}
@@ -620,8 +677,7 @@ Only recommend products from AVAILABLE MENU FOR THIS REQUEST.
     // -----------------------------------------
 
     const completion = await client.chat.completions.create({
-      model:
-        process.env.AI_MODEL || 'openai/gpt-oss-120b',
+      model: process.env.AI_MODEL || "openai/gpt-oss-120b",
 
       temperature: 0.3,
 
@@ -629,14 +685,14 @@ Only recommend products from AVAILABLE MENU FOR THIS REQUEST.
 
       messages: [
         {
-          role: 'system',
+          role: "system",
           content: systemPrompt,
         },
 
         ...safeHistory,
 
         {
-          role: 'user',
+          role: "user",
           content: message,
         },
       ],
@@ -646,8 +702,7 @@ Only recommend products from AVAILABLE MENU FOR THIS REQUEST.
     // 11. PARSE AI RESPONSE
     // -----------------------------------------
 
-    const rawReply =
-      completion.choices?.[0]?.message?.content || '';
+    const rawReply = completion.choices?.[0]?.message?.content || "";
 
     const parsed = parseAIResponse(rawReply);
 
@@ -656,25 +711,14 @@ Only recommend products from AVAILABLE MENU FOR THIS REQUEST.
     // -----------------------------------------
 
     const productsById = new Map(
-      availableProducts.map((product) => [
-        String(product._id),
-        product,
-      ])
+      availableProducts.map((product) => [String(product._id), product]),
     );
 
     // Use only products included in the request menu.
-    const allowedIds = new Set(
-      recommendationMenu.map((product) => product.id)
-    );
+    const allowedIds = new Set(recommendationMenu.map((product) => product.id));
 
-    const selectedIds = [
-      ...new Set(parsed.productIds),
-    ]
-      .filter(
-        (id) =>
-          productsById.has(id) &&
-          allowedIds.has(id)
-      )
+    const selectedIds = [...new Set(parsed.productIds)]
+      .filter((id) => productsById.has(id) && allowedIds.has(id))
       .slice(0, MAX_RECOMMENDED_PRODUCTS);
 
     // -----------------------------------------
@@ -689,20 +733,15 @@ Only recommend products from AVAILABLE MENU FOR THIS REQUEST.
 
         name: product.name,
 
-        description: product.description || '',
+        description: product.description || "",
 
-        category: product.category || '',
+        category: product.category || "",
 
         price: Number(product.price),
 
-        discountPercent: normalizeDiscount(
-          product.discountPercent
-        ),
+        discountPercent: normalizeDiscount(product.discountPercent),
 
-        image:
-          typeof product.image === 'string'
-            ? product.image
-            : '',
+        image: typeof product.image === "string" ? product.image : "",
 
         stock: Number.isFinite(Number(product.stock))
           ? Number(product.stock)
@@ -719,13 +758,12 @@ Only recommend products from AVAILABLE MENU FOR THIS REQUEST.
     if (!finalReply) {
       if (verifiedProducts.length > 0) {
         finalReply =
-          'আপনার জন্য কিছু খাবারের অপশন নিয়ে এসেছি! 😊 পছন্দমতো বেছে নিন।';
+          "আপনার জন্য কিছু খাবারের অপশন নিয়ে এসেছি! 😊 পছন্দমতো বেছে নিন।";
       } else if (budget !== null) {
-        finalReply =
-          `দুঃখিত! বর্তমানে ৳${budget}-এর মধ্যে কোনো উপযুক্ত খাবার পাওয়া যাচ্ছে না। অন্য বাজেট চেষ্টা করতে পারেন।`;
+        finalReply = `দুঃখিত! বর্তমানে ৳${budget}-এর মধ্যে কোনো উপযুক্ত খাবার পাওয়া যাচ্ছে না। অন্য বাজেট চেষ্টা করতে পারেন।`;
       } else {
         finalReply =
-          'দুঃখিত, আপনার প্রশ্নের উত্তর তৈরি করা যায়নি। আবার চেষ্টা করুন অথবা WhatsApp-এ যোগাযোগ করুন।';
+          "দুঃখিত, আপনার প্রশ্নের উত্তর তৈরি করা যায়নি। আবার চেষ্টা করুন অথবা WhatsApp-এ যোগাযোগ করুন।";
       }
     }
 
@@ -737,38 +775,37 @@ Only recommend products from AVAILABLE MENU FOR THIS REQUEST.
       reply: finalReply,
       products: verifiedProducts,
     });
-
   } catch (error) {
-    console.error('Orderly AI API error:', {
+    console.error("Orderly AI API error:", {
       message: error?.message,
       status: error?.status,
       code: error?.code,
     });
 
-    if (error?.message === 'AI_NOT_CONFIGURED') {
+    if (error?.message === "AI_NOT_CONFIGURED") {
       return jsonError(
-        'AI API key সেট করা হয়নি। Environment variables চেক করুন।',
-        503
+        "AI API key সেট করা হয়নি। Environment variables চেক করুন।",
+        503,
       );
     }
 
     if (error?.status === 429) {
       return jsonError(
-        'AI provider-এর rate limit শেষ হয়েছে। কিছুক্ষণ পরে চেষ্টা করুন।',
-        429
+        "AI provider-এর rate limit শেষ হয়েছে। কিছুক্ষণ পরে চেষ্টা করুন।",
+        429,
       );
     }
 
     if ([502, 503].includes(error?.status)) {
       return jsonError(
-        'AI provider সাময়িকভাবে unavailable। একটু পরে চেষ্টা করুন।',
-        503
+        "AI provider সাময়িকভাবে unavailable। একটু পরে চেষ্টা করুন।",
+        503,
       );
     }
 
     return jsonError(
-      'AI assistant এখন ব্যস্ত। Server terminal-এর error দেখুন।',
-      500
+      "AI assistant এখন ব্যস্ত। Server terminal-এর error দেখুন।",
+      500,
     );
   }
 }
