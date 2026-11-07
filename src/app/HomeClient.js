@@ -27,23 +27,36 @@ export default function HomeClient({ initialProducts = null }) {
 
   const totalItems = products.length || 32;
   const [currentCount, setCurrentCount] = useState(1);
+  const [hasAnimated, setHasAnimated] = useState(false);
 
+  // ScrollTrigger দিয়ে স্ক্রল করে সেকশনে পৌঁছালে অ্যানিমেশন চালু হবে
   useEffect(() => {
-    let start = 1;
-    const duration = 1500;
-    const stepTime = Math.max(Math.floor(duration / totalItems), 30);
+    const trigger = ScrollTrigger.create({
+      trigger: '#story',
+      start: 'top 85%',
+      onEnter: () => {
+        if (hasAnimated) return;
+        setHasAnimated(true);
 
-    const timer = setInterval(() => {
-      start += 1;
-      if (start <= totalItems) {
-        setCurrentCount(start);
-      } else {
-        clearInterval(timer);
-      }
-    }, stepTime);
+        let start = 1;
+        const duration = 1500;
+        const stepTime = Math.max(Math.floor(duration / totalItems), 30);
 
-    return () => clearInterval(timer);
-  }, [totalItems]);
+        const timer = setInterval(() => {
+          start += 1;
+          if (start <= totalItems) {
+            setCurrentCount(start);
+          } else {
+            clearInterval(timer);
+          }
+        }, stepTime);
+      },
+    });
+
+    return () => {
+      trigger.kill();
+    };
+  }, [totalItems, hasAnimated]);
 
   useEffect(() => {
     if (initialProducts) return undefined;
@@ -324,9 +337,7 @@ export default function HomeClient({ initialProducts = null }) {
         )}
       </section>
 
-
-
-      {/* ================= STORY / CTA SECTION (Updated Big Cards Design with `t()` translation keys) ================= */}
+      {/* ================= STORY / CTA SECTION (Triggers counter only on scroll into view) ================= */}
       <section
         id="story"
         className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-12 pt-6 sm:scroll-mt-28 sm:px-5 md:px-8"
@@ -366,14 +377,13 @@ export default function HomeClient({ initialProducts = null }) {
             </p>
           </div>
 
-          {/* Large Feature Grid: sm-1, md-2, lg-3 */}
           <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
             
-            {/* Card 1: Dynamic Menu Items */}
+            {/* Card 1: Dynamic Menu Items Count (Scroll-triggered animation) */}
             <div className="flex flex-col justify-between rounded-2xl bg-[#2a221f] p-6 sm:p-8 border border-white/10 transition hover:border-orange-500/50 shadow-lg">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
-                  {t('menuCollectionTitle')}
+                  {t('menuCollectionTitle') }
                 </span>
                 <Sparkles className="h-6 w-6 text-orange-400 animate-pulse" />
               </div>
@@ -397,10 +407,10 @@ export default function HomeClient({ initialProducts = null }) {
               </div>
               <div className="mt-6">
                 <span className="text-4xl sm:text-5xl font-black text-white">
-                  {t('deliveryFee') }
+                  ৳২০
                 </span>
                 <p className="mt-2 text-sm sm:text-base font-semibold text-stone-300">
-                  {t('deliveryChargeText')}
+                  {t('deliveryChargeText') }
                 </p>
               </div>
             </div>
@@ -415,7 +425,7 @@ export default function HomeClient({ initialProducts = null }) {
               </div>
               <div className="mt-6">
                 <span className="text-3xl sm:text-4xl font-black text-white">
-                  {t('fastDeliveryTitle')}
+                  {t('fastDeliveryTitle') }
                 </span>
                 <p className="mt-2 text-sm sm:text-base font-semibold text-stone-300">
                   {t('fastDeliverySub') }
@@ -444,9 +454,11 @@ export default function HomeClient({ initialProducts = null }) {
         </div>
       </section>
 
-      <StoreMap />
+       <StoreMap />
 
-      {/* ================= TEAM SECTION (Untouched) ================= */}
+      
+
+      {/* ================= TEAM SECTION  ================= */}
       <div className="pt-8 sm:pt-12">
         <TeamSection />
       </div>
