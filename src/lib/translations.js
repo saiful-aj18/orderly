@@ -82,6 +82,14 @@ export const translations = {
     orderDescription:
       'Add what you love to your cart, share your delivery details and send your order directly to our WhatsApp.',
     startOrder: 'Start your order',
+    menuCollectionTitle: 'Menu ',
+    itemsAvailableText: 'Items Available',
+    deliveryFeeHeader: 'Delivery fee',
+    deliveryFee: '৳20',
+    deliveryChargeText: 'Delivery Charge',
+    expressLabel: 'Express',
+    fastDeliveryTitle: 'Fast delivery',
+    fastDeliverySub: 'Straight to your door',
 
     /* ---------- Product card ---------- */
     currentlyUnavailable: 'Currently unavailable',
@@ -302,6 +310,15 @@ export const translations = {
     orderDescription:
       'পছন্দের খাবার কার্টে যোগ করুন, ডেলিভারির তথ্য দিন এবং হোয়াটসঅ্যাপে অর্ডার পাঠিয়ে দিন।',
     startOrder: 'অর্ডার শুরু করুন',
+    
+    menuCollectionTitle: 'মেনু ',
+    itemsAvailableText: 'আইটেম পাওয়া যাচ্ছে',
+    deliveryFeeHeader: 'ডেলিভারি ফি',
+    deliveryFee: '৳২০',
+    deliveryChargeText: 'ডেলিভারি চার্জ',
+    expressLabel: 'দ্রুত',
+    fastDeliveryTitle: 'দ্রুত ডেলিভারি',
+    fastDeliverySub: 'সরাসরি আপনার দরজায় ',
 
     /* ---------- Product card ---------- */
     currentlyUnavailable: 'এখন পাওয়া যাচ্ছে না',
