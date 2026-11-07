@@ -19,6 +19,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ProductCard from '@/components/ProductCard';
 import { useLanguage } from '@/components/provider/languageproviders';
 import StoreMap from '@/components/StoreMap';
+import TeamSection from '@/components/TeamSection';
+import FaqSection from '@/components/FaqSection';
 import { optimizeImage } from '@/lib/image';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -650,6 +652,14 @@ export default function HomeClient({ initialProducts = null }) {
           </Link>
         </div>
       </section>
+
+      {/* ================= TEAM SECTION ================= */}
+      <div className="pt-8 sm:pt-12">
+        <TeamSection />
+      </div>
+
+      {/* ================= FAQ SECTION ================= */}
+      <FaqSection />
     </main>
   );
 }
