@@ -5,7 +5,10 @@ import Link from 'next/link';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Bike, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+  Bike, ShieldCheck, Sparkles, LayoutGrid, Beef, Pizza, Coffee,
+  Sandwich, Salad, Utensils, Drumstick, CakeSlice, CupSoda, Fish, Soup
+} from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
 import { useLanguage } from '@/components/provider/languageproviders';
 import StoreMap from '@/components/StoreMap';
@@ -14,6 +17,30 @@ import FaqSection from '@/components/FaqSection';
 import { optimizeImage } from '@/lib/image';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
+
+const CATEGORY_ICONS = [
+  { keywords: ['all'], icon: LayoutGrid },
+  { keywords: ['burger', 'beef'], icon: Beef },
+  { keywords: ['pizza'], icon: Pizza },
+  { keywords: ['drink', 'beverage', 'juice', 'coffee', 'tea'], icon: Coffee },
+  { keywords: ['sandwich', 'wrap', 'sub'], icon: Sandwich },
+  { keywords: ['salad', 'vegetable', 'veggie'], icon: Salad },
+  { keywords: ['chicken', 'fried', 'wings'], icon: Drumstick },
+  { keywords: ['dessert', 'cake', 'sweet', 'bakery'], icon: CakeSlice },
+  { keywords: ['fish', 'seafood'], icon: Fish },
+  { keywords: ['soup'], icon: Soup },
+  { keywords: ['soda', 'shake', 'smoothie'], icon: CupSoda },
+];
+
+function getCategoryIcon(category) {
+  const normalized = String(category || '').toLowerCase();
+
+  const match = CATEGORY_ICONS.find(({ keywords }) =>
+    keywords.some((keyword) => normalized.includes(keyword))
+  );
+
+  return match?.icon || Utensils;
+}
 
 export default function HomeClient({ initialProducts = null }) {
   const { t } = useLanguage();
@@ -29,7 +56,7 @@ export default function HomeClient({ initialProducts = null }) {
   const [currentCount, setCurrentCount] = useState(1);
   const [hasAnimated, setHasAnimated] = useState(false);
 
-  // ScrollTrigger দিয়ে স্ক্রল করে সেকশনে পৌঁছালে অ্যানিমেশন চালু হবে
+  // ScrollTrigger counter animation
   useEffect(() => {
     const trigger = ScrollTrigger.create({
       trigger: '#story',
@@ -44,6 +71,7 @@ export default function HomeClient({ initialProducts = null }) {
 
         const timer = setInterval(() => {
           start += 1;
+
           if (start <= totalItems) {
             setCurrentCount(start);
           } else {
@@ -53,11 +81,10 @@ export default function HomeClient({ initialProducts = null }) {
       },
     });
 
-    return () => {
-      trigger.kill();
-    };
+    return () => trigger.kill();
   }, [totalItems, hasAnimated]);
 
+  // Load products
   useEffect(() => {
     if (initialProducts) return undefined;
 
@@ -104,6 +131,7 @@ export default function HomeClient({ initialProducts = null }) {
     [products]
   );
 
+  // Existing product filtering logic
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -130,6 +158,7 @@ export default function HomeClient({ initialProducts = null }) {
     });
   }, [products, category, search]);
 
+  // Existing GSAP animations
   useGSAP(
     () => {
       const reduceMotion = window.matchMedia(
@@ -187,7 +216,7 @@ export default function HomeClient({ initialProducts = null }) {
       ref={pageRef}
       className="overflow-x-clip bg-[#faf8f5] text-stone-900"
     >
-      {/* ================= HERO SECTION (Untouched) ================= */}
+      {/* HERO SECTION */}
       <section className="relative isolate overflow-hidden bg-[#211a17] pt-24 text-white sm:pt-28 md:pt-32">
         <div
           aria-hidden="true"
@@ -263,6 +292,7 @@ export default function HomeClient({ initialProducts = null }) {
                 fetchPriority="high"
                 className="relative z-10 block w-full aspect-[4/3] object-cover rounded-[1.25rem] shadow-2xl shadow-black/30 sm:aspect-[4/3.4] sm:rounded-[1.75rem] md:aspect-[4/4.2] md:rounded-[2rem]"
               />
+
               <div className="absolute bottom-3 left-3 z-20 max-w-[calc(100%-1.5rem)] rounded-xl border border-stone-200/70 bg-[#faf8f5] px-3 py-2.5 text-stone-900 shadow-xl sm:bottom-4 sm:left-4 sm:rounded-2xl sm:px-4 sm:py-3 md:-bottom-4 md:-left-6">
                 <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-stone-600 sm:text-[10px]">{t('todaysMood')}</p>
                 <p className="mt-1 text-xs font-black sm:text-base">{t('moodText')}</p>
@@ -272,7 +302,7 @@ export default function HomeClient({ initialProducts = null }) {
         </div>
       </section>
 
-      {/* ================= MENU SECTION (Untouched) ================= */}
+      {/* MENU SECTION */}
       <section id="menu" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-12 sm:scroll-mt-28 sm:px-5 sm:py-16 md:px-8 md:py-20">
         <div data-reveal className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
@@ -280,6 +310,7 @@ export default function HomeClient({ initialProducts = null }) {
             <h2 className="mt-3 text-3xl font-black tracking-[-.055em] sm:text-4xl md:text-5xl">{t('crowdFavourites')}</h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-stone-600 sm:text-base">{t('menuDescription')}</p>
           </div>
+
           <label className="block w-full md:max-w-xs">
             <span className="sr-only">{t('searchMenuLabel')}</span>
             <input
@@ -292,22 +323,70 @@ export default function HomeClient({ initialProducts = null }) {
           </label>
         </div>
 
-        <div role="group" aria-label={t('filterByCategory')} className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-8 sm:px-0">
-          {categories.map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={category === item}
-              onClick={() => setCategory(item)}
-              className={`min-h-10 shrink-0 rounded-full px-4 py-2.5 text-sm font-bold transition duration-200 active:scale-[.97] sm:px-5 ${
-                category === item ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white text-stone-600 hover:border-stone-400'
-              }`}
-            >
-              {item === 'All' ? t('all') : item}
-            </button>
-          ))}
+        {/* CATEGORY DESIGN - UPDATED */}
+        <div
+          role="group"
+          aria-label={t('filterByCategory')}
+          className="mt-6 grid grid-cols-2 gap-3 min-[420px]:grid-cols-3 sm:mt-8 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5 xl:grid-cols-6"
+        >
+          {categories.map((item) => {
+            const isActive = category === item;
+            const CategoryIcon = getCategoryIcon(item);
+
+            const itemCount =
+              item === 'All'
+                ? products.length
+                : products.filter((product) => product.category === item).length;
+
+            return (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setCategory(item)}
+                className={`group relative flex min-h-[104px] min-w-0 items-center gap-3 overflow-hidden rounded-2xl border p-3 text-left transition-all duration-200 active:scale-[.98] sm:min-h-[116px] sm:gap-3.5 sm:rounded-3xl sm:p-4 ${
+                  isActive
+                    ? 'border-[#211a17] bg-[#211a17] text-white shadow-lg shadow-stone-900/10'
+                    : 'border-stone-200/80 bg-white text-stone-800 shadow-sm hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md'
+                }`}
+              >
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors sm:h-12 sm:w-12 sm:rounded-2xl ${
+                    isActive
+                      ? 'bg-orange-500 text-white'
+                      : 'bg-orange-50 text-orange-600 group-hover:bg-orange-100'
+                  }`}
+                >
+                  <CategoryIcon
+                    size={20}
+                    strokeWidth={2.1}
+                    className="sm:h-[22px] sm:w-[22px]"
+                  />
+                </span>
+
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-extrabold leading-5 sm:text-sm">
+                    {item === 'All' ? t('all') : item}
+                  </span>
+
+                  <span
+                    className={`mt-1 block text-[10px] font-medium sm:text-xs ${
+                      isActive ? 'text-stone-300' : 'text-stone-500'
+                    }`}
+                  >
+                    {itemCount} {itemCount === 1 ? 'item' : 'items'}
+                  </span>
+                </span>
+
+                {isActive && (
+                  <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-orange-400 sm:right-3 sm:top-3" />
+                )}
+              </button>
+            );
+          })}
         </div>
 
+        {/* PRODUCTS  */}
         {error ? (
           <div role="alert" className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
             {error === 'Unable to load menu.' ? t('menuLoadError') : error}
@@ -337,7 +416,7 @@ export default function HomeClient({ initialProducts = null }) {
         )}
       </section>
 
-      {/* ================= STORY / CTA SECTION (Triggers counter only on scroll into view) ================= */}
+      {/* STORY / CTA SECTION  */}
       <section
         id="story"
         className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-12 pt-6 sm:scroll-mt-28 sm:px-5 md:px-8"
@@ -378,57 +457,60 @@ export default function HomeClient({ initialProducts = null }) {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
-            
-            {/* Card 1: Dynamic Menu Items Count (Scroll-triggered animation) */}
+
+            {/* Card 1 */}
             <div className="flex flex-col justify-between rounded-2xl bg-[#2a221f] p-6 sm:p-8 border border-white/10 transition hover:border-orange-500/50 shadow-lg">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
-                  {t('menuCollectionTitle') }
+                  {t('menuCollectionTitle')}
                 </span>
                 <Sparkles className="h-6 w-6 text-orange-400 animate-pulse" />
               </div>
+
               <div className="mt-6">
                 <span className="text-4xl sm:text-5xl font-black text-white">
                   {currentCount}+
                 </span>
                 <p className="mt-2 text-sm sm:text-base font-semibold text-stone-300">
-                  {t('itemsAvailableText') }
+                  {t('itemsAvailableText')}
                 </p>
               </div>
             </div>
 
-            {/* Card 2: Delivery Charge */}
+            {/* Card 2 */}
             <div className="flex flex-col justify-between rounded-2xl bg-[#2a221f] p-6 sm:p-8 border border-white/10 transition hover:border-emerald-500/50 shadow-lg">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
-                  {t('deliveryFeeHeader') }
+                  {t('deliveryFeeHeader')}
                 </span>
                 <ShieldCheck className="h-6 w-6 text-emerald-400" />
               </div>
+
               <div className="mt-6">
                 <span className="text-4xl sm:text-5xl font-black text-white">
                   ৳২০
                 </span>
                 <p className="mt-2 text-sm sm:text-base font-semibold text-stone-300">
-                  {t('deliveryChargeText') }
+                  {t('deliveryChargeText')}
                 </p>
               </div>
             </div>
 
-            {/* Card 3: Fast Delivery */}
+            {/* Card 3 */}
             <div className="flex flex-col justify-between rounded-2xl bg-[#2a221f] p-6 sm:p-8 border border-white/10 transition hover:border-amber-500/50 shadow-lg md:col-span-2 lg:col-span-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
-                  {t('expressLabel') }
+                  {t('expressLabel')}
                 </span>
                 <Bike className="h-6 w-6 text-amber-400" />
               </div>
+
               <div className="mt-6">
                 <span className="text-3xl sm:text-4xl font-black text-white">
-                  {t('fastDeliveryTitle') }
+                  {t('fastDeliveryTitle')}
                 </span>
                 <p className="mt-2 text-sm sm:text-base font-semibold text-stone-300">
-                  {t('fastDeliverySub') }
+                  {t('fastDeliverySub')}
                 </p>
               </div>
             </div>
@@ -454,16 +536,14 @@ export default function HomeClient({ initialProducts = null }) {
         </div>
       </section>
 
-       <StoreMap />
+      <StoreMap />
 
-      
-
-      {/* ================= TEAM SECTION  ================= */}
+      {/* TEAM SECTION  */}
       <div className="pt-8 sm:pt-12">
         <TeamSection />
       </div>
 
-      {/* ================= FAQ SECTION (Untouched) ================= */}
+      {/* FAQ SECTION  */}
       <FaqSection />
     </main>
   );
