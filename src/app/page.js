@@ -1,16 +1,5 @@
 'use client';
 
-/**
- * File: app/page.js  (or wherever your HomePage lives)
- *
- * Fixes:
- * - Hero top padding now accounts for the fixed header (badge no longer hidden)
- * - Hero image + floating badge share one relative wrapper (badge stays on image)
- * - Float animation starts only after the intro timeline finishes
- * - scroll-mt on anchored sections so the fixed header doesn't cover headings
- * - Category bar scrollbar hidden on mobile
- */
-
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { gsap } from 'gsap';
@@ -36,11 +25,10 @@ export default function HomePage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  // Dynamic menu item count for Story/CTA Section animation
+  // Dynamic menu item count for counter animation
   const totalItems = products.length || 32;
   const [currentCount, setCurrentCount] = useState(1);
 
-  // Animate counter up when products load or totalItems changes
   useEffect(() => {
     let start = 1;
     const duration = 1500;
@@ -58,7 +46,6 @@ export default function HomePage() {
     return () => clearInterval(timer);
   }, [totalItems]);
 
-  // Load products from the existing API.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -93,7 +80,6 @@ export default function HomePage() {
     return () => controller.abort();
   }, []);
 
-  // Dynamic categories.
   const categories = useMemo(
     () => [
       'All',
@@ -104,7 +90,6 @@ export default function HomePage() {
     [products]
   );
 
-  // Search and category filtering.
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -122,7 +107,6 @@ export default function HomePage() {
 
       const matchesSearch = searchableText.includes(query);
 
-      // Support both existing availability field names.
       const isAvailable =
         product.isAvailable !== undefined
           ? product.isAvailable
@@ -132,7 +116,6 @@ export default function HomePage() {
     });
   }, [products, category, search]);
 
-  // GSAP animations.
   useGSAP(
     () => {
       const reduceMotion = window.matchMedia(
@@ -143,8 +126,6 @@ export default function HomePage() {
 
       const desktop = window.matchMedia('(min-width: 768px)').matches;
 
-      // Floating effect (desktop only) - starts AFTER the intro finishes,
-      // so it never fights with the intro tween on the same element.
       const startFloat = () => {
         if (!desktop) return;
 
@@ -163,38 +144,13 @@ export default function HomePage() {
       });
 
       hero
-        .from('[data-hero-badge]', {
-          y: 15,
-          opacity: 0,
-          duration: 0.5,
-        })
-        .from(
-          '[data-hero-title]',
-          { y: 32, opacity: 0, duration: 0.75 },
-          '-=0.2'
-        )
-        .from(
-          '[data-hero-copy]',
-          { y: 16, opacity: 0, duration: 0.55 },
-          '-=0.35'
-        )
-        .from(
-          '[data-hero-action]',
-          { y: 12, opacity: 0, stagger: 0.1, duration: 0.45 },
-          '-=0.25'
-        )
-        .from(
-          '[data-hero-stat]',
-          { y: 10, opacity: 0, stagger: 0.1, duration: 0.4 },
-          '-=0.2'
-        )
-        .from(
-          '[data-hero-visual]',
-          { x: 16, scale: 0.98, opacity: 0, duration: 0.7 },
-          0.15
-        );
+        .from('[data-hero-badge]', { y: 15, opacity: 0, duration: 0.5 })
+        .from('[data-hero-title]', { y: 32, opacity: 0, duration: 0.75 }, '-=0.2')
+        .from('[data-hero-copy]', { y: 16, opacity: 0, duration: 0.55 }, '-=0.35')
+        .from('[data-hero-action]', { y: 12, opacity: 0, stagger: 0.1, duration: 0.45 }, '-=0.25')
+        .from('[data-hero-stat]', { y: 10, opacity: 0, stagger: 0.1, duration: 0.4 }, '-=0.2')
+        .from('[data-hero-visual]', { x: 16, scale: 0.98, opacity: 0, duration: 0.7 }, 0.15);
 
-      // Reveal sections on scroll.
       gsap.utils.toArray('[data-reveal]').forEach((element) => {
         gsap.from(element, {
           y: 24,
@@ -217,43 +173,18 @@ export default function HomePage() {
       ref={pageRef}
       className="overflow-x-clip bg-[#faf8f5] text-stone-900"
     >
-      {/* ================= HERO SECTION ================= */}
+      {/* ================= HERO SECTION (Untouched) ================= */}
       <section className="relative isolate overflow-hidden bg-[#211a17] pt-24 text-white sm:pt-28 md:pt-32">
-        {/* Ambient orange glow */}
         <div
           aria-hidden="true"
-          className="
-            pointer-events-none absolute
-            -right-24 top-20
-            h-64 w-64 rounded-full
-            bg-orange-600/20 blur-3xl
-            sm:-right-28 sm:top-24
-            sm:h-[28rem] sm:w-[28rem]
-          "
+          className="pointer-events-none absolute -right-24 top-20 h-64 w-64 rounded-full bg-orange-600/20 blur-3xl sm:-right-28 sm:top-24 sm:h-[28rem] sm:w-[28rem]"
         />
 
-        <div
-          className="
-            relative mx-auto grid max-w-7xl
-            items-center gap-10
-            px-4 pb-12 pt-6
-            sm:px-5 sm:pb-14 sm:pt-8
-            md:grid-cols-[1.05fr_.95fr]
-            md:gap-10 md:px-8 md:pb-20 md:pt-10
-          "
-        >
-          {/* HERO CONTENT */}
+        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-12 pt-6 sm:px-5 sm:pb-14 sm:pt-8 md:grid-cols-[1.05fr_.95fr] md:gap-10 md:px-8 md:pb-20 md:pt-10">
           <div className="relative z-10 min-w-0">
             <span
               data-hero-badge
-              className="
-                inline-flex max-w-full items-center gap-2
-                rounded-full border border-white/15
-                bg-white/5 px-3 py-2
-                text-[10px] font-bold uppercase
-                tracking-[.14em] text-orange-200
-                sm:px-4 sm:text-xs sm:tracking-[.18em]
-              "
+              className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[10px] font-bold uppercase tracking-[.14em] text-orange-200 sm:px-4 sm:text-xs sm:tracking-[.18em]"
             >
               <span className="h-2 w-2 shrink-0 rounded-full bg-green-400" />
               {t('freshFromKitchen')}
@@ -261,85 +192,37 @@ export default function HomePage() {
 
             <h1
               data-hero-title
-              className="
-                mt-5 max-w-2xl
-                text-[clamp(2.55rem,10vw,4.5rem)]
-                font-black leading-[.98]
-                tracking-[-.065em]
-                sm:mt-7 sm:text-6xl
-                lg:text-7xl
-              "
+              className="mt-5 max-w-2xl text-[clamp(2.55rem,10vw,4.5rem)] font-black leading-[.98] tracking-[-.065em] sm:mt-7 sm:text-6xl lg:text-7xl"
             >
               {t('heroTitle1')}
               <br />
               <span className="text-orange-400">{t('heroTitle2')}</span>
             </h1>
 
-            <p
-              data-hero-copy
-              className="
-                mt-5 max-w-lg
-                text-sm leading-7 text-stone-200
-                sm:mt-6 sm:text-base
-                md:text-lg
-              "
-            >
+            <p data-hero-copy className="mt-5 max-w-lg text-sm leading-7 text-stone-200 sm:mt-6 sm:text-base md:text-lg">
               {t('heroDescription')}
             </p>
 
-            {/* Hero buttons */}
-            <div
-              className="
-                mt-6 flex flex-col gap-3
-                min-[380px]:flex-row
-                sm:mt-8
-              "
-            >
+            <div className="mt-6 flex flex-col gap-3 min-[380px]:flex-row sm:mt-8">
               <Link
                 data-hero-action
                 href="#menu"
-                className="
-                  inline-flex min-h-12 items-center
-                  justify-center rounded-full
-                  bg-orange-500 px-5 py-3
-                  text-center text-sm font-extrabold
-                  text-white transition duration-200
-                  hover:bg-orange-400
-                  active:scale-[.98] sm:px-6
-                "
+                className="inline-flex min-h-12 items-center justify-center rounded-full bg-orange-500 px-5 py-3 text-center text-sm font-extrabold text-white transition duration-200 hover:bg-orange-400 active:scale-[.98] sm:px-6"
               >
                 {t('exploreMenu')}
-                <span className="ml-2" aria-hidden="true">
-                  ↘
-                </span>
+                <span className="ml-2" aria-hidden="true">↘</span>
               </Link>
 
               <Link
                 data-hero-action
                 href="/cart"
-                className="
-                  inline-flex min-h-12 items-center
-                  justify-center rounded-full
-                  border border-white/20
-                  px-5 py-3 text-center
-                  text-sm font-bold text-white
-                  transition duration-200
-                  hover:bg-white/10
-                  active:scale-[.98] sm:px-6
-                "
+                className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 px-5 py-3 text-center text-sm font-bold text-white transition duration-200 hover:bg-white/10 active:scale-[.98] sm:px-6"
               >
                 {t('buildOrder')}
               </Link>
             </div>
 
-            {/* Hero highlights */}
-            <div
-              className="
-                mt-7 grid grid-cols-3 gap-2
-                border-t border-white/10
-                pt-5 sm:mt-10 sm:gap-6 sm:pt-6
-              "
-            >
+            <div className="mt-7 grid grid-cols-3 gap-2 border-t border-white/10 pt-5 sm:mt-10 sm:gap-6 sm:pt-6">
               {[
                 [t('statFresh'), t('madeToOrder')],
                 [t('statEasy'), t('whatsappCheckout')],
@@ -347,194 +230,70 @@ export default function HomePage() {
               ].map(([title, description]) => (
                 <div key={title} data-hero-stat className="min-w-0">
                   <p className="text-base font-black sm:text-xl">{title}</p>
-
-                  <p className="mt-1 text-[10px] leading-4 text-stone-300 sm:text-xs">
-                    {description}
-                  </p>
+                  <p className="mt-1 text-[10px] leading-4 text-stone-300 sm:text-xs">{description}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* HERO VISUAL */}
-          <div
-            data-hero-visual
-            className="relative mx-auto w-full max-w-lg px-1 sm:px-0"
-          >
+          <div data-hero-visual className="relative mx-auto w-full max-w-lg px-1 sm:px-0">
             <div className="relative">
               <HeroMedia alt={t('heroImageAlt')} />
-
-              <div
-                className="
-                  absolute bottom-3 left-3 z-20
-                  max-w-[calc(100%-1.5rem)]
-                  rounded-xl border border-stone-200/70
-                  bg-[#faf8f5] px-3 py-2.5
-                  text-stone-900 shadow-xl
-                  sm:bottom-4 sm:left-4
-                  sm:rounded-2xl sm:px-4 sm:py-3
-                  md:-bottom-4 md:-left-6
-                "
-              >
-                <p
-                  className="
-                    text-[9px] font-bold uppercase
-                    tracking-[0.15em] text-stone-600
-                    sm:text-[10px]
-                  "
-                >
-                  {t('todaysMood')}
-                </p>
-
-                <p className="mt-1 text-xs font-black sm:text-base">
-                  {t('moodText')}
-                </p>
+              <div className="absolute bottom-3 left-3 z-20 max-w-[calc(100%-1.5rem)] rounded-xl border border-stone-200/70 bg-[#faf8f5] px-3 py-2.5 text-stone-900 shadow-xl sm:bottom-4 sm:left-4 sm:rounded-2xl sm:px-4 sm:py-3 md:-bottom-4 md:-left-6">
+                <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-stone-600 sm:text-[10px]">{t('todaysMood')}</p>
+                <p className="mt-1 text-xs font-black sm:text-base">{t('moodText')}</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ================= MENU SECTION ================= */}
-      <section
-        id="menu"
-        className="
-          mx-auto max-w-7xl
-          scroll-mt-24 px-4 py-12
-          sm:scroll-mt-28 sm:px-5 sm:py-16
-          md:px-8 md:py-20
-        "
-      >
-        <div
-          data-reveal
-          className="
-            flex flex-col gap-5
-            md:flex-row md:items-end
-            md:justify-between
-          "
-        >
+      {/* ================= MENU SECTION (Untouched) ================= */}
+      <section id="menu" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-12 sm:scroll-mt-28 sm:px-5 sm:py-16 md:px-8 md:py-20">
+        <div data-reveal className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
-            <p
-              className="
-                text-[10px] font-black uppercase
-                tracking-[.2em] text-orange-700
-                sm:text-xs sm:tracking-[.24em]
-              "
-            >
-              {t('menuEyebrow')}
-            </p>
-
-            <h2
-              className="
-                mt-3 text-3xl font-black
-                tracking-[-.055em]
-                sm:text-4xl md:text-5xl
-              "
-            >
-              {t('crowdFavourites')}
-            </h2>
-
-            <p className="mt-3 max-w-xl text-sm leading-6 text-stone-600 sm:text-base">
-              {t('menuDescription')}
-            </p>
+            <p className="text-[10px] font-black uppercase tracking-[.2em] text-orange-700 sm:text-xs sm:tracking-[.24em]">{t('menuEyebrow')}</p>
+            <h2 className="mt-3 text-3xl font-black tracking-[-.055em] sm:text-4xl md:text-5xl">{t('crowdFavourites')}</h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-stone-600 sm:text-base">{t('menuDescription')}</p>
           </div>
-
-          {/* Search */}
           <label className="block w-full md:max-w-xs">
             <span className="sr-only">{t('searchMenuLabel')}</span>
-
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t('searchMenu')}
-              className="
-                min-h-12 w-full rounded-full
-                border border-stone-200
-                bg-white px-5 py-3 text-base
-                outline-none transition
-                placeholder:text-stone-500
-                focus:border-orange-500
-                focus:ring-4 focus:ring-orange-100
-                sm:text-sm
-              "
+              className="min-h-12 w-full rounded-full border border-stone-200 bg-white px-5 py-3 text-base outline-none transition placeholder:text-stone-500 focus:border-orange-500 focus:ring-4 focus:ring-orange-100 sm:text-sm"
             />
           </label>
         </div>
 
-        {/* Category filters */}
-        <div
-          role="group"
-          aria-label={t('filterByCategory')}
-          className="
-            -mx-4 mt-6 flex gap-2
-            overflow-x-auto px-4 pb-3
-            [scrollbar-width:none]
-            [&::-webkit-scrollbar]:hidden
-            sm:mx-0 sm:mt-8 sm:px-0
-          "
-        >
+        <div role="group" aria-label={t('filterByCategory')} className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-8 sm:px-0">
           {categories.map((item) => (
             <button
               key={item}
               type="button"
               aria-pressed={category === item}
               onClick={() => setCategory(item)}
-              className={`
-                min-h-10 shrink-0 rounded-full
-                px-4 py-2.5 text-sm font-bold
-                transition duration-200
-                active:scale-[.97] sm:px-5
-                ${
-                  category === item
-                    ? 'bg-stone-900 text-white'
-                    : 'border border-stone-200 bg-white text-stone-600 hover:border-stone-400'
-                }
-              `}
+              className={`min-h-10 shrink-0 rounded-full px-4 py-2.5 text-sm font-bold transition duration-200 active:scale-[.97] sm:px-5 ${
+                category === item ? 'bg-stone-900 text-white' : 'border border-stone-200 bg-white text-stone-600 hover:border-stone-400'
+              }`}
             >
               {item === 'All' ? t('all') : item}
             </button>
           ))}
         </div>
 
-        {/* Loading, error and product grid */}
         {error ? (
-          <div
-            role="alert"
-            className="
-              mt-8 rounded-2xl
-              border border-red-200
-              bg-red-50 p-5
-              text-sm text-red-700
-            "
-          >
+          <div role="alert" className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
             {error === 'Unable to load menu.' ? t('menuLoadError') : error}
-
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="ml-3 font-bold underline underline-offset-4"
-            >
-              {t('tryAgain')}
-            </button>
+            <button type="button" onClick={() => window.location.reload()} className="ml-3 font-bold underline underline-offset-4">{t('tryAgain')}</button>
           </div>
         ) : loading ? (
-          <div
-            role="status"
-            aria-label={t('loadingMenu')}
-            className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3"
-          >
+          <div role="status" aria-label={t('loadingMenu')} className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
-              <div
-                key={index}
-                className="
-                  animate-pulse overflow-hidden
-                  rounded-2xl border border-stone-100
-                  bg-white
-                "
-              >
+              <div key={index} className="animate-pulse overflow-hidden rounded-2xl border border-stone-100 bg-white">
                 <div className="aspect-4/3 bg-stone-200" />
-
                 <div className="space-y-3 p-3 sm:p-5">
                   <div className="h-4 w-3/4 rounded bg-stone-200" />
                   <div className="h-3 w-full rounded bg-stone-100" />
@@ -544,51 +303,37 @@ export default function HomePage() {
             ))}
           </div>
         ) : filteredProducts.length > 0 ? (
-          <div
-            className="
-              mt-5 grid grid-cols-2 gap-3
-              sm:mt-6 sm:gap-5 lg:grid-cols-3
-            "
-          >
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-5 lg:grid-cols-3">
             {filteredProducts.map((product) => (
               <ProductCard key={product._id} product={product} />
             ))}
           </div>
         ) : (
-          <div
-            className="
-              mt-8 rounded-2xl border
-              border-stone-200 bg-white
-              px-5 py-12 text-center
-              text-sm text-stone-500 sm:p-10
-            "
-          >
-            {t('noProducts')}
-          </div>
+          <div className="mt-8 rounded-2xl border border-stone-200 bg-white px-5 py-12 text-center text-sm text-stone-500 sm:p-10">{t('noProducts')}</div>
         )}
       </section>
 
 
-      {/* ================= STORY / CTA SECTION ================= */}
+      {/* ================= STORY / CTA SECTION (Updated Big Cards Design with `t()` translation keys) ================= */}
       <section
         id="story"
-        className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-8 sm:scroll-mt-28 sm:px-5 md:px-8"
+        className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-12 pt-6 sm:scroll-mt-28 sm:px-5 md:px-8"
       >
         <div
           data-reveal
           className="
-            grid gap-6 rounded-[1.5rem]
-            bg-[#efe7dc] p-6
+            grid gap-8 rounded-[1.5rem]
+            bg-[#211a17] p-6 text-white
             sm:rounded-[2rem] sm:p-10
-            md:grid-cols-[1fr_auto]
-            md:items-center md:p-14
+            md:p-14
           "
         >
+          {/* Top text content area */}
           <div>
             <p
               className="
                 text-[10px] font-black uppercase
-                tracking-[.2em] text-orange-800
+                tracking-[.2em] text-orange-400
                 sm:text-xs sm:tracking-[.24em]
               "
             >
@@ -597,68 +342,106 @@ export default function HomePage() {
 
             <h2
               className="
-                mt-3 max-w-2xl text-2xl
+                mt-3 max-w-3xl text-3xl
                 font-black tracking-[-.045em]
-                sm:text-3xl md:text-4xl
+                sm:text-4xl md:text-5xl
               "
             >
               {t('orderMessage')}
             </h2>
 
-            <p className="mt-3 max-w-xl text-sm leading-7 text-stone-600 sm:text-base">
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-stone-300 sm:text-base">
               {t('orderDescription')}
             </p>
-
-            {/* Dynamic DB Menu Item Counter & Delivery Badging (Bilingual) */}
-            <div className="mt-6 flex flex-wrap items-center gap-3 sm:gap-4">
-              {/* Animated Total Count */}
-              <div className="inline-flex items-center gap-2 rounded-full bg-orange-100 px-4 py-2 text-xs sm:text-sm font-bold text-orange-900 shadow-sm transition-all">
-                <Sparkles className="h-4 w-4 text-orange-600 animate-pulse" />
-                <span>
-                  {currentCount}+ Items Available <span className="text-orange-700 font-semibold">(পণ্য উপলব্ধ)</span>
-                </span>
-              </div>
-
-              {/* Delivery Charge */}
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-xs sm:text-sm font-semibold text-stone-700 shadow-sm backdrop-blur-sm">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span>Delivery Charge ৳20 <span className="text-stone-500 font-normal">(ডেলিভারি চার্জ)</span></span>
-              </div>
-
-              {/* Fast Delivery */}
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-xs sm:text-sm font-semibold text-stone-700 shadow-sm backdrop-blur-sm">
-                <Bike className="h-4 w-4 text-orange-600" />
-                <span>Fast Delivery <span className="text-stone-500 font-normal">(দ্রুত ডেলিভারি)</span></span>
-              </div>
-            </div>
           </div>
 
-          <Link
-            href="/cart"
-            className="
-              inline-flex min-h-12 w-full
-              items-center justify-center
-              rounded-full bg-orange-600
-              px-6 py-4 text-sm font-extrabold
-              text-white transition duration-200
-              hover:bg-orange-700 active:scale-[.98]
-              md:w-auto shadow-md
-            "
-          >
-            {t('startOrder')} ↗
-          </Link>
+          {/* Large Feature Grid: sm-1, md-2, lg-3 */}
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+            
+            {/* Card 1: Dynamic Menu Items Count */}
+            <div className="flex flex-col justify-between rounded-2xl bg-[#2a221f] p-6 sm:p-8 border border-white/10 transition hover:border-orange-500/50 shadow-lg">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                  {t('menuCollectionTitle') || 'Menu Collection'}
+                </span>
+                <Sparkles className="h-6 w-6 text-orange-400 animate-pulse" />
+              </div>
+              <div className="mt-6">
+                <span className="text-4xl sm:text-5xl font-black text-white">
+                  {currentCount}+
+                </span>
+                <p className="mt-2 text-sm sm:text-base font-semibold text-stone-300">
+                  {t('itemsAvailableText') || 'Items Available'}
+                </p>
+              </div>
+            </div>
+
+            {/* Card 2: Delivery Charge */}
+            <div className="flex flex-col justify-between rounded-2xl bg-[#2a221f] p-6 sm:p-8 border border-white/10 transition hover:border-emerald-500/50 shadow-lg">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                  {t('deliveryFeeHeader') || 'Delivery Fee'}
+                </span>
+                <ShieldCheck className="h-6 w-6 text-emerald-400" />
+              </div>
+              <div className="mt-6">
+                <span className="text-4xl sm:text-5xl font-black text-white">
+                  ৳২০
+                </span>
+                <p className="mt-2 text-sm sm:text-base font-semibold text-stone-300">
+                  {t('deliveryChargeText') || 'Delivery Charge'}
+                </p>
+              </div>
+            </div>
+
+            {/* Card 3: Fast Delivery */}
+            <div className="flex flex-col justify-between rounded-2xl bg-[#2a221f] p-6 sm:p-8 border border-white/10 transition hover:border-amber-500/50 shadow-lg md:col-span-2 lg:col-span-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                  {t('expressLabel') || 'Express'}
+                </span>
+                <Bike className="h-6 w-6 text-amber-400" />
+              </div>
+              <div className="mt-6">
+                <span className="text-3xl sm:text-4xl font-black text-white">
+                  {t('fastDeliveryTitle') || 'Fast Delivery'}
+                </span>
+                <p className="mt-2 text-sm sm:text-base font-semibold text-stone-300">
+                  {t('fastDeliverySub') || 'Straight to your door'}
+                </p>
+              </div>
+            </div>
+
+          </div>
+
+          {/* Action Button */}
+          <div className="pt-2">
+            <Link
+              href="/cart"
+              className="
+                inline-flex min-h-14 w-full
+                items-center justify-center
+                rounded-full bg-orange-600
+                px-8 py-4 text-base font-extrabold
+                text-white transition duration-200
+                hover:bg-orange-700 active:scale-[.98]
+                md:w-auto shadow-lg
+              "
+            >
+              {t('startOrder')} ↗
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* ================= STORE MAP ================= */}
       <StoreMap />
 
-      {/* ================= TEAM SECTION ================= */}
+      {/* ================= TEAM SECTION (Untouched) ================= */}
       <div className="pt-8 sm:pt-12">
         <TeamSection />
       </div>
 
-      {/* ================= FAQ SECTION ================= */}
+      {/* ================= FAQ SECTION (Untouched) ================= */}
       <FaqSection />
     </main>
   );
