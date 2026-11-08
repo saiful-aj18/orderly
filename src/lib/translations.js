@@ -143,6 +143,9 @@ export const translations = {
       'Delivery charges, if applicable, are not included yet.',
     continueToCheckout: 'Continue to checkout',
     reviewDetails: 'Review your details before ordering',
+    orderTrackingLoginHint: 'Want to track your orders easily? Log in before placing your order.',
+    guestCheckoutHint: 'You can still place an order without logging in.',
+    loginOrRegister: 'Login / Register',
     total: 'Total',
 
     /* ---------- Checkout ---------- */
@@ -372,6 +375,9 @@ export const translations = {
       'ডেলিভারি চার্জ (প্রযোজ্য হলে) এখনো যোগ করা হয়নি।',
     continueToCheckout: 'চেকআউটে যান',
     reviewDetails: 'অর্ডারের আগে আপনার তথ্য দেখে নিন',
+    orderTrackingLoginHint: 'আপনার অর্ডার সহজে ট্র্যাক করতে অর্ডার করার আগে লগইন করুন।',
+    guestCheckoutHint: 'তবে লগইন ছাড়াও Guest হিসেবে অর্ডার করতে পারবেন।',
+    loginOrRegister: 'লগইন / রেজিস্টার',
     total: 'সর্বমোট',
 
     /* ---------- Checkout ---------- */

@@ -6,6 +6,21 @@ import { Bike, LogIn, LogOut, MapPin, Phone, RefreshCw, PackageCheck } from 'luc
 const money = (value) => `৳${Number(value || 0).toLocaleString('en-BD')}`;
 const nextAction = { assigned: ['picked_up', 'Picked up'], picked_up: ['on_the_way', 'On the way'], on_the_way: ['delivered', 'Mark delivered'] };
 
+function getAddressDetails(rawAddress = '') {
+  const raw = String(rawAddress || '');
+  const match = raw.match(/https?:[^\s]*/i);
+  const candidate = match ? match[0].replace(/[),.;]+$/, '') : '';
+  const mapUrl = /^https?:\/\/(?:www\.)?(?:google\.com\/maps|maps\.app\.goo\.gl)/i.test(candidate)
+    ? candidate
+    : '';
+  const address = raw
+    .replace(mapUrl, '')
+    .replace(/map location\s*:?/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { address, mapUrl };
+}
+
 export default function DeliveryPage() {
   const [rider, setRider] = useState(null);
   const [orders, setOrders] = useState([]);
@@ -110,7 +125,29 @@ export default function DeliveryPage() {
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">{order.orderNumber || String(order._id).slice(-8)}</p>
                   <h3 className="mt-1 text-lg font-bold text-neutral-900 dark:text-white">{order.customer?.name}</h3>
                   <p className="mt-1 flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300"><Phone size={14} className="text-neutral-500" />{order.customer?.phone}</p>
-                  <p className="mt-1 flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300"><MapPin size={14} className="mt-0.5 shrink-0 text-neutral-500" />{order.customer?.address}</p>
+                  {order.customer?.address && (() => {
+                    const { address, mapUrl } = getAddressDetails(order.customer.address);
+                    return (
+                      <div className="mt-1 space-y-2">
+                        {address && (
+                          <p className="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+                            <MapPin size={14} className="mt-0.5 shrink-0 text-neutral-500" />
+                            <span>{address}</span>
+                          </p>
+                        )}
+                        {mapUrl && (
+                          <a
+                            href={mapUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-orange-800 transition hover:bg-orange-100"
+                          >
+                            <MapPin size={14} /> Open location in Google Maps
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {order.customer?.notes && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"><span className="font-semibold">Delivery instructions:</span> {order.customer.notes}</p>}
                   {order.deliveryStatus === 'failed' && order.deliveryFailureReason && <p className="mt-2 text-sm text-red-600">Failed: {order.deliveryFailureReason}</p>}
                 </div>
