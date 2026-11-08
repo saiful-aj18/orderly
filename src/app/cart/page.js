@@ -299,6 +299,22 @@ export default function CartPage() {
               {t('deliveryNotIncluded')}
             </p>
 
+            {/* Optional account reminder: guest checkout remains available. */}
+            <div className="mt-5 rounded-2xl border border-orange-200 bg-orange-50/80 p-3.5 sm:p-4">
+              <p className="text-sm font-bold leading-6 text-stone-900">
+                {t('orderTrackingLoginHint')}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-stone-600">
+                {t('guestCheckoutHint')}
+              </p>
+              <Link
+                href="/account"
+                className="mt-3 inline-flex min-h-9 items-center justify-center rounded-full border border-orange-300 bg-white px-4 py-2 text-xs font-extrabold text-orange-800 transition hover:bg-orange-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              >
+                {t('loginOrRegister')}
+              </Link>
+            </div>
+
             <Link
               href="/checkout"
               className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-orange-600 px-5 py-3.5 text-center text-sm font-extrabold text-white transition duration-200 hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-500/25 active:scale-[0.99]"

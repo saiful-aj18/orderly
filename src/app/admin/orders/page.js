@@ -3,11 +3,27 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import AdminShell, { AdminPageHeader } from '@/app/admin/AdminShell';
-import { Loader2, RefreshCw, Search, ChevronLeft, ChevronRight, ReceiptText } from 'lucide-react';
+import { Loader2, RefreshCw, Search, ChevronLeft, ChevronRight, ReceiptText, MapPin, ExternalLink } from 'lucide-react';
 
 const money = (v) => `৳${Number(v || 0).toLocaleString('en-BD')}`;
 const statuses = ['pending','confirmed','preparing','ready','out_for_delivery','delivered','completed','cancelled','rejected'];
 const label = (value='') => value.replaceAll('_',' ');
+
+// Checkout stores the typed address and optional Google Maps URL together.
+function getAddressDetails(rawAddress = '') {
+  const raw = String(rawAddress || '');
+  const match = raw.match(/https?:[^\s]*/i);
+  const candidate = match ? match[0].replace(/[),.;]+$/, '') : '';
+  const mapUrl = /^https?:\/\/(?:www\.)?(?:google\.com\/maps|maps\.app\.goo\.gl)/i.test(candidate)
+    ? candidate
+    : '';
+  const address = raw
+    .replace(mapUrl, '')
+    .replace(/map location\s*:?/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { address, mapUrl };
+}
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState([]);
@@ -72,7 +88,24 @@ export default function AdminOrdersPage() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold uppercase tracking-wide text-stone-500">Order status<select disabled={busy===order._id} value={order.status} onChange={(e)=>updateOrder(order._id,{kind:'status',value:e.target.value},'Order status updated.')} className="mt-1.5 block w-full rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm font-medium capitalize text-stone-800"><option value={order.status}>{label(order.status)}</option>{statuses.filter((s)=>s!==order.status).map((s)=><option key={s} value={s}>{label(s)}</option>)}</select></label>
           {order.orderType==='delivery' && <label className="text-xs font-bold uppercase tracking-wide text-stone-500">Delivery rider<select disabled={busy===order._id} value={order.deliveryManId?._id || ''} onChange={(e)=>updateOrder(order._id,{kind:'assign',value:e.target.value},'Delivery assignment updated.')} className="mt-1.5 block w-full rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm font-medium text-stone-800"><option value="">Unassigned</option>{riders.filter((r)=>r.isActive).map((r)=><option key={r.id} value={r.id}>{r.name} · {r.phone}</option>)}</select></label>}
         </div>
-        {order.customer?.address && <p className="mt-3 text-sm text-stone-500"><span className="font-semibold text-stone-700">Address:</span> {order.customer.address}</p>}
+        {order.customer?.address && (() => {
+          const { address, mapUrl } = getAddressDetails(order.customer.address);
+          return (
+            <div className="mt-3 space-y-2 text-sm">
+              {address && <p className="text-stone-500"><span className="font-semibold text-stone-700">Address:</span> {address}</p>}
+              {mapUrl && (
+                <a
+                  href={mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-orange-800 transition hover:border-orange-300 hover:bg-orange-100"
+                >
+                  <MapPin size={14} /> Open customer location in Google Maps <ExternalLink size={13} />
+                </a>
+              )}
+            </div>
+          );
+        })()}
       </article>)}</div>}
       <div className="flex items-center justify-between border-t border-stone-100 px-4 py-3 sm:px-5"><p className="text-xs text-stone-500">Page {pagination.page} of {pagination.totalPages}</p><div className="flex gap-2"><button disabled={loading||pagination.page<=1} onClick={()=>load(pagination.page-1)} className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold disabled:opacity-40"><ChevronLeft size={16}/>Previous</button><button disabled={loading||pagination.page>=pagination.totalPages} onClick={()=>load(pagination.page+1)} className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold disabled:opacity-40">Next<ChevronRight size={16}/></button></div></div>
     </section>
