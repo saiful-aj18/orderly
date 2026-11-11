@@ -43,7 +43,6 @@ export default function TeamSection() {
               className="rounded-3xl border border-stone-200 bg-white p-4 text-center shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md sm:p-6"
             >
               {member.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <Image
                   src={member.image}
                   alt={`${name} - ${role}`}
