@@ -1,5 +1,5 @@
 'use client';
-
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { preload } from 'react-dom';
 
@@ -66,7 +66,7 @@ export default function HeroMedia({ alt, loop = false }) {
 
   if (showStill) {
     return (
-      <img
+      <Image
         data-hero-image
         src={STILL}
         alt={alt}

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from 'next/image';
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -329,7 +330,7 @@ export default function HomeClient({ initialProducts = null }) {
             className="relative mx-auto w-full max-w-lg px-1 sm:px-0"
           >
             <div className="relative">
-              <img
+              <Image
                 data-hero-image
                 src={optimizeImage(
                   "https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=1200&q=100",

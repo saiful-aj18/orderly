@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import {
   CheckCircle2,
   ImagePlus,
@@ -694,7 +695,7 @@ export default function AdminProductsPage() {
 
                 {preview && (
                   <div className="mt-4 overflow-hidden rounded-xl border border-stone-200 bg-white p-2">
-                    <img
+                    <Image
                       src={preview}
                       alt="Product preview"
                       className="h-44 w-full rounded-lg object-contain"
@@ -867,7 +868,7 @@ export default function AdminProductsPage() {
                   >
                     <div className="relative h-48 bg-stone-100">
                       {product.image ? (
-                        <img
+                        <Image
                           src={product.image}
                           alt={product.name}
                           loading="lazy"
