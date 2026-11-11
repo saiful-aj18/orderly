@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { gsap } from 'gsap';
 import { useStore } from '@/components/StoreProvider';
 import { useLanguage } from '@/components/provider/languageproviders';

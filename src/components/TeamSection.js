@@ -5,7 +5,7 @@
  * Team cards. Names/roles/photos come from src/lib/storefront-content.js (teamContent).
  * No photo? A soft avatar with an emoji is shown instead.
  */
-
+import Image from 'next/image';
 import { useLanguage } from '@/components/provider/languageproviders';
 import { teamContent, pick } from '@/lib/storefront-content';
 

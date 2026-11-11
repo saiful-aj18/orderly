@@ -1,5 +1,5 @@
 'use client';
-
+import Image from 'next/image';
 import { useRef } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
