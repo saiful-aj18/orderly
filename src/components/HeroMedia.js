@@ -1,11 +1,9 @@
 'use client';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { preload } from 'react-dom';
 
 const VIDEO = '/hero/hero.mp4';
 const POSTER = '/hero/hero-poster.jpg';
-//const STILL = 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=1200&q=85';
 const STILL = '/hero/hero-burger-v2.jpg';
 
 const frameClass = `
@@ -20,8 +18,6 @@ const frameClass = `
 export default function HeroMedia({ alt, loop = false }) {
   const videoRef = useRef(null);
   const [showStill, setShowStill] = useState(false);
-
-  preload(POSTER, { as: 'image', fetchPriority: 'high' });
 
   useEffect(() => {
     const video = videoRef.current;
@@ -72,6 +68,7 @@ export default function HeroMedia({ alt, loop = false }) {
         alt={alt}
         width={1200}
         height={900}
+        priority={true} // হিরো ইমেজ হওয়ায় প্রায়োরিটি দেওয়া হলো
         decoding="async"
         className={frameClass}
       />
@@ -88,7 +85,7 @@ export default function HeroMedia({ alt, loop = false }) {
       muted
       playsInline
       loop={loop}
-      preload="auto"
+      preload="metadata" // 'auto' এর বদলে 'metadata' ব্যবহার করা হলো যাতে ফাস্ট লোড হয়
       disablePictureInPicture
       disableRemotePlayback
       aria-label={alt}
