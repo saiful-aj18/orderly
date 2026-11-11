@@ -114,12 +114,13 @@ export default function CheckoutPage() {
       setError(t('errName'));
       return;
     }
-
-    if (customerPhone.replace(/\D/g, '').length < 8) {
-      setError(t('errPhone'));
-      return;
+    
+    const cleanPhone = customerPhone.replace(/\D/g, '');
+    if (!/^01[3-9]\d{8}$/.test(cleanPhone)) { 
+      setError(t('errPhone')); 
+      return; 
     }
-
+    
     if (address.length < 5) {
       setError(t('errAddress'));
       return;
