@@ -44,7 +44,7 @@ export default function TeamSection() {
             >
               {member.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <Image
                   src={member.image}
                   alt={`${name} - ${role}`}
                   loading="lazy"

@@ -3227,7 +3227,7 @@ export default function ProductCard({ product, priority = false }) {
       className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition-shadow duration-300 hover:shadow-xl hover:shadow-stone-900/5 sm:rounded-[1.6rem]"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-stone-100">
-        <img
+        <Image
           ref={imageRef}
           src={optimizeImage(product.image, 480) || '/images/placeholder-food.png'}
           srcSet={imageSrcSet(product.image)}

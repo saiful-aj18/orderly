@@ -66,7 +66,7 @@ export default function HeroMedia({ alt, loop = false }) {
 
   if (showStill) {
     return (
-      <img
+      <Image
         data-hero-image
         src={STILL}
         alt={alt}

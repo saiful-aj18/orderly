@@ -164,7 +164,7 @@ export default function CartPage() {
                 className="flex min-w-0 gap-3 overflow-hidden rounded-2xl border border-stone-200/90 bg-white p-3 transition-shadow hover:shadow-md hover:shadow-stone-900/5 sm:gap-5 sm:rounded-3xl sm:p-5"
               >
                 <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-stone-100 sm:h-32 sm:w-32 sm:rounded-2xl">
-                  <img
+                  <Image
                     src={item.image || '/images/placeholder-food.png'}
                     alt={item.name || t('foodItemAlt')}
                     loading="lazy"

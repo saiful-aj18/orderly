@@ -149,7 +149,7 @@ export default function ProductCard({ product, priority = false }) {
     >
       {/* Product Image Header */}
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-100">
-        <img
+        <Image
           ref={imageRef}
           src={optimizeImage(product.image, 480) || '/images/placeholder-food.png'}
           srcSet={imageSrcSet(product.image)}
