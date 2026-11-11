@@ -68,7 +68,8 @@ export default function HeroMedia({ alt, loop = false }) {
         alt={alt}
         width={1200}
         height={900}
-        priority={true} // হিরো ইমেজ হওয়ায় প্রায়োরিটি দেওয়া হলো
+        priority={true}
+        fetchPriority="high"
         decoding="async"
         className={frameClass}
       />
@@ -85,7 +86,8 @@ export default function HeroMedia({ alt, loop = false }) {
       muted
       playsInline
       loop={loop}
-      preload="metadata" // 'auto' এর বদলে 'metadata' ব্যবহার করা হলো যাতে ফাস্ট লোড হয়
+      preload="metadata"
+      fetchPriority="high" // ব্রাউজারকে জানিয়ে দেওয়া হলো এটি অত্যন্ত গুরুত্বপূর্ণ এলিমেন্ট
       disablePictureInPicture
       disableRemotePlayback
       aria-label={alt}
