@@ -115,7 +115,9 @@ export default function CheckoutPage() {
       return;
     }
     
-    const cleanPhone = customerPhone.replace(/\D/g, '');
+    let cleanPhone = customerPhone.replace(/\D/g, '');
+    if (cleanPhone.startsWith('880')) cleanPhone = cleanPhone.slice(3);
+    if (!cleanPhone.startsWith('0')) cleanPhone = '0' + cleanPhone;
     if (!/^01[3-9]\d{8}$/.test(cleanPhone)) { 
       setError(t('errPhone')); 
       return; 
