@@ -103,7 +103,7 @@ export async function POST(request) {
     const orderType = ['delivery', 'takeaway', 'dine-in'].includes(body.orderType) ? body.orderType : 'delivery';
     const paymentMethod = body.paymentMethod === 'sslcommerz' ? 'sslcommerz' : 'cod';
 
-    if (
+     if (
       !customer ||
       typeof customer !== 'object' ||
       Array.isArray(customer) ||
@@ -116,27 +116,24 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-
+    
     const name = customer.name.trim();
-    const phone = customer.phone.trim();
     const address = customer.address.trim();
-
+    let phone = customer.phone.trim().replace(/\D/g, '');
+    if (phone.startsWith('880')) phone = phone.slice(3);
+    if (!phone.startsWith('0')) phone = '0' + phone;
     if (
-      name.length < 2 ||
-      name.length > 100 ||
-      phone.length < 7 ||
-      phone.length > 30 ||
-      !/^[+\d][\d\s()-]{5,29}$/.test(phone) ||
-      address.length < 5 ||
-      address.length > 500
+      name.length < 2 || name.length > 100 ||
+      !/^01[3-9]\d{8}$/.test(phone) ||
+      address.length < 5 || address.length > 500
     ) {
       return NextResponse.json(
         { message: 'Please check your name, phone number and address.' },
         { status: 400 }
       );
     }
-
-    if (
+  
+ if (
       customer.notes !== undefined &&
       (
         typeof customer.notes !== 'string' ||
