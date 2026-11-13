@@ -5,6 +5,7 @@ import Product from '@/models/Product';
 import { requireAdmin } from '@/lib/admin-guard';
 import { invalidateProducts } from '@/lib/products';
 import { normalizeDiscount } from '@/lib/pricing';
+import { isSafeProductImageUrl, isValidImagePublicId } from '@/lib/image-validation.mjs';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -58,7 +59,12 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    const body = await request.json();
+    // SECURITY (M3): see products/route.js — parse defensively, no
+    // error.message leakage.
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ message: 'Invalid product data.' }, { status: 400 });
+    }
 
     const allowedFields = [
       'name',
@@ -146,9 +152,9 @@ export async function PATCH(request, { params }) {
     if (updates.image !== undefined) {
       updates.image = String(updates.image).trim();
 
-      if (!updates.image) {
+      if (!updates.image || !isSafeProductImageUrl(updates.image)) {
         return NextResponse.json(
-          { message: 'Product image is required.' },
+          { message: 'Product image must be a relative path or a safe https URL.' },
           { status: 400 }
         );
       }
@@ -156,6 +162,12 @@ export async function PATCH(request, { params }) {
 
     if (updates.imagePublicId !== undefined) {
       updates.imagePublicId = String(updates.imagePublicId).trim();
+      if (updates.imagePublicId && !isValidImagePublicId(updates.imagePublicId)) {
+        return NextResponse.json(
+          { message: 'Invalid image reference.' },
+          { status: 400 }
+        );
+      }
     }
 
     if (updates.isAvailable !== undefined) {
@@ -240,7 +252,7 @@ export async function PATCH(request, { params }) {
       {
         message: unauthorized
           ? 'Admin authentication required.'
-          : error.message || 'Could not update product.',
+          : 'Could not update product.',
       },
       { status: unauthorized ? 401 : 500 }
     );

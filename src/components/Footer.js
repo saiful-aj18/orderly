@@ -21,7 +21,11 @@ import {
 } from '@/lib/storefront-content';
 
 const restaurantName = process.env.NEXT_PUBLIC_RESTAURANT_NAME || 'Orderly Kitchen';
-const whatsappDigits = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '8801844824334').replace(/\D/g, '');
+// SECURITY: no hardcoded phone number fallback. A real number shipped in
+// source leaks the owner's contact to anyone who reads the repo / bundle.
+// Set NEXT_PUBLIC_WHATSAPP_NUMBER in .env.local; if it is unset the
+// WhatsApp / call rows are simply hidden (see the `whatsappDigits &&` guards).
+const whatsappDigits = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '').replace(/\D/g, '');
 const bkash = (process.env.NEXT_PUBLIC_BKASH_NUMBER || '').trim();
 const messengerPage = (process.env.NEXT_PUBLIC_MESSENGER_PAGE || '').trim();
 const facebookUrl =

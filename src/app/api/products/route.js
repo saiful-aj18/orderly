@@ -8,6 +8,7 @@ import Product from '@/models/Product';
 import { requireAdmin } from '@/lib/admin-guard';
 import { getProducts, invalidateProducts } from '@/lib/products';
 import { normalizeDiscount } from '@/lib/pricing';
+import { isSafeProductImageUrl, isValidImagePublicId } from '@/lib/image-validation.mjs';
 
 export const runtime = 'nodejs';
 
@@ -29,7 +30,12 @@ export async function POST(request) {
     await requireAdmin();
     await connectDB();
 
-    const body = await request.json();
+    // SECURITY (M3): a malformed JSON body used to throw here and leak
+    // `error.message` with a 500. Parse defensively and answer 400.
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ message: 'Invalid product data.' }, { status: 400 });
+    }
     const name = String(body.name || '').trim();
     const category = String(body.category || '').trim();
     const image = String(body.image || '').trim();
@@ -50,6 +56,23 @@ export async function POST(request) {
     if (!name || !category || !image || !Number.isFinite(price) || price < 0) {
       return NextResponse.json(
         { message: 'Name, category, image URL and a valid price are required.' },
+        { status: 400 }
+      );
+    }
+
+    // SECURITY: image URLs are rendered with next/image and stored in the
+    // DB. Reject javascript:/data: URLs, URLs with embedded credentials,
+    // and URLs pointing at localhost / private networks (SSRF via the
+    // image optimizer). Relative paths and normal https URLs are fine.
+    if (!isSafeProductImageUrl(image)) {
+      return NextResponse.json(
+        { message: 'Image must be a relative path or a safe https URL.' },
+        { status: 400 }
+      );
+    }
+    if (imagePublicId && !isValidImagePublicId(imagePublicId)) {
+      return NextResponse.json(
+        { message: 'Invalid image reference.' },
         { status: 400 }
       );
     }
@@ -79,11 +102,12 @@ export async function POST(request) {
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     const unauthorized = error.message === 'UNAUTHORIZED';
+    if (!unauthorized) console.error('Create product error:', error);
     return NextResponse.json(
       {
         message: unauthorized
           ? 'Please log in as admin.'
-          : error.message || 'Could not create product.',
+          : 'Could not create product.',
       },
       { status: unauthorized ? 401 : 500 }
     );

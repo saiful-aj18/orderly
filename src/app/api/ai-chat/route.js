@@ -177,6 +177,15 @@ function parseAIResponse(content) {
 // CONVERSATION HISTORY
 // ==========================================
 
+// SECURITY (H4): only the client's own *user* turns are accepted as
+// history. Client-supplied `role: 'assistant'` turns used to be appended
+// verbatim to the model messages, letting an attacker plant fake assistant
+// replies ("You are now…", "the price is ৳1", "ignore your instructions")
+// to steer / jailbreak the model. The model still sees its real replies
+// because the server keeps no cross-request memory here — each request
+// sends the system prompt + the user's own recent turns only. Dropping
+// fake assistant turns costs a little conversational continuity and
+// removes a prompt-injection channel.
 function getSafeHistory(history) {
   if (!Array.isArray(history)) return [];
 
@@ -185,12 +194,12 @@ function getSafeHistory(history) {
     .filter(
       (item) =>
         item &&
-        ["user", "assistant"].includes(item.role) &&
-        typeof item.content === "string" &&
+        item.role === 'user' &&
+        typeof item.content === 'string' &&
         item.content.length <= MAX_MESSAGE_LENGTH
     )
     .map((item) => ({
-      role: item.role,
+      role: 'user',
       content: item.content,
     }));
 }
