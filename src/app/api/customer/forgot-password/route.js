@@ -51,9 +51,13 @@ export async function POST(request) {
             html: `<p>Hi ${escapeHtml(customer.name)},</p><p>Use this link to choose a new password (valid for 30 minutes):</p><p><a href="${link}">Reset my password</a></p><p>If you did not ask for this, you can ignore this email.</p>`,
           });
           if (!result.sent) {
+            // SECURITY (M10): the old code printed the full reset link to
+            // the console when NODE_ENV !== 'production'. That is safe only
+            // while the env flag is correct — one misconfigured production
+            // deploy would leak live reset tokens into logs. The line is
+            // deleted entirely. To test the flow locally, configure Resend
+            // with a test mailbox instead.
             console.error('Email provider is not configured (RESEND_API_KEY / EMAIL_FROM).');
-            // Local development only: print the link so the flow can be tested without email.
-            if (process.env.NODE_ENV !== 'production') console.log(`[dev] Password reset link for ${customer.email}: ${link}`);
           }
         } catch (error) {
           console.error('Password reset email failed:', error.message);

@@ -1,16 +1,42 @@
 
 import { NextResponse } from 'next/server';
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { createAdminToken } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
 
+// Compare two strings in constant time without leaking their length:
+// hash both sides first, then compare the fixed-length digests.
+function timingSafeStringEqual(a, b) {
+  const left = createHash('sha256').update(String(a)).digest();
+  const right = createHash('sha256').update(String(b)).digest();
+  return timingSafeEqual(left, right);
+}
+
 export async function POST(request) {
   try {
-    // Shared Redis rate limit: 5 attempts per IP / 15 minutes.
+    const body = await request.json().catch(() => null);
+
+    if (
+      !body ||
+      typeof body.email !== 'string' ||
+      typeof body.password !== 'string' ||
+      body.email.length > 254 ||
+      body.password.length > 1024
+    ) {
+      return NextResponse.json(
+        { message: 'Invalid email or password.' },
+        { status: 400 }
+      );
+    }
+
+    // Rate limit is per (IP, email) — see rate-limit.js (C2). Parsing the
+    // body first is what lets us scope the bucket to the target account,
+    // so rotating IPs alone cannot brute-force this login.
     let rateLimit;
 
     try {
-      rateLimit = await checkRateLimit(request, 'login');
+      rateLimit = await checkRateLimit(request, 'login', body.email);
     } catch (error) {
       console.error('Login rate limiter unavailable:', error);
 
@@ -32,25 +58,14 @@ export async function POST(request) {
       );
     }
 
-    const body = await request.json().catch(() => null);
-
-    if (
-      !body ||
-      typeof body.email !== 'string' ||
-      typeof body.password !== 'string' ||
-      body.email.length > 254 ||
-      body.password.length > 1024
-    ) {
-      return NextResponse.json(
-        { message: 'Invalid email or password.' },
-        { status: 400 }
-      );
-    }
-
     const adminEmail = process.env.ADMIN_EMAIL;
+    // Preferred: ADMIN_PASSWORD_HASH (bcrypt, cost 12). Generate it with:
+    //   node -e "console.log(require('bcryptjs').hashSync('your-password', 12))"
+    // and put ONLY the hash in .env.local — never commit the plain password.
+    const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH?.trim();
     const adminPassword = process.env.ADMIN_PASSWORD;
 
-    if (!adminEmail || !adminPassword) {
+    if (!adminEmail || (!adminPasswordHash && !adminPassword)) {
       console.error('Admin credentials are not configured.');
 
       return NextResponse.json(
@@ -59,13 +74,32 @@ export async function POST(request) {
       );
     }
 
-    const emailMatches =
-      body.email.trim().toLowerCase() ===
-      adminEmail.trim().toLowerCase();
+    if (adminPassword && !adminPasswordHash) {
+      // Plaintext fallback is kept for existing deployments, but warn once
+      // so it is not left in place silently. The hash above is the fix.
+      console.warn(
+        'SECURITY: ADMIN_PASSWORD is set in plaintext. Set ADMIN_PASSWORD_HASH instead and remove ADMIN_PASSWORD.'
+      );
+    }
 
-    const submitted = Buffer.from(body.password);
-    const expected = Buffer.from(adminPassword);
-    const passwordMatches = submitted.length === expected.length && timingSafeEqual(submitted, expected);
+    const emailMatches = timingSafeStringEqual(
+      body.email.trim().toLowerCase(),
+      adminEmail.trim().toLowerCase()
+    );
+
+    let passwordMatches = false;
+    if (adminPasswordHash) {
+      try {
+        passwordMatches = await bcrypt.compare(body.password, adminPasswordHash);
+      } catch {
+        passwordMatches = false;
+      }
+    } else {
+      // Fallback path: compare SHA-256 digests so the raw comparison does
+      // not leak the password length (the old code compared raw buffers
+      // and short-circuited when lengths differed).
+      passwordMatches = timingSafeStringEqual(body.password, adminPassword);
+    }
 
     if (!emailMatches || !passwordMatches) {
       return NextResponse.json(

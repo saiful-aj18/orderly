@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { applyValidatedPayment, markPaymentFailed, validateSslCommerzPayment } from '@/lib/sslcommerz';
+import { applyValidatedPayment, validateSslCommerzPayment } from '@/lib/sslcommerz';
 
 export const runtime = 'nodejs';
 
@@ -41,15 +41,11 @@ async function handle(request, { result, status, tranId, valId }) {
 
   const cancelled = outcome === 'cancelled' || ['CANCELLED', 'CANCEL'].includes(gatewayStatus);
 
-  try {
-    if (tranId) {
-      await connectDB();
-      await markPaymentFailed(tranId, cancelled ? 'cancelled' : 'failed');
-    }
-  } catch (error) {
-    console.error('Could not record failed payment:', error.message);
-  }
-
+  // SECURITY (C1): do NOT mark the order failed here. A failed/cancelled
+  // callback carries no val_id, so it cannot be verified server-side, and
+  // tran_id is predictable — anyone could forge this request and cancel
+  // other people's pending orders. The order stays `pending` and the
+  // customer can retry; only a validated success (above) changes state.
   return redirectTo(request, cancelled ? '/payment/sslcommerz/cancelled' : '/payment/sslcommerz/failed');
 }
 

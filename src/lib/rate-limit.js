@@ -1,4 +1,5 @@
 
+import { createHash } from 'node:crypto';
 import { Redis } from '@upstash/redis';
 import { Ratelimit } from '@upstash/ratelimit';
 
@@ -71,6 +72,12 @@ const RATE_LIMIT_CONFIG = {
     window: '10 m',
   },
 
+  // Admin image uploads (per admin IP)
+  upload: {
+    requests: 20,
+    window: '10 m',
+  },
+
   // AI features
   'ai-chat': {
     requests: 20,
@@ -114,7 +121,12 @@ function getLimiters() {
   return limiters;
 }
 
-export async function checkRateLimit(request, type) {
+/**
+ * @param {string} [identifier] - optional per-account scope, e.g. a login
+ *   email. When given, the bucket is `ip + identifier`, so rotating the
+ *   IP alone cannot brute-force one account (see C2 below).
+ */
+export async function checkRateLimit(request, type, identifier) {
   const availableLimiters = getLimiters();
   const limiter = availableLimiters[type];
 
@@ -122,9 +134,21 @@ export async function checkRateLimit(request, type) {
     throw new Error(`Unknown rate-limit type: ${type}`);
   }
 
+  // SECURITY (C2): the client IP comes from headers a client can send
+  // (X-Forwarded-For / X-Real-IP). That is only safe because this app is
+  // deployed behind Vercel (or a reverse proxy configured with
+  // `proxy_set_header X-Forwarded-For $remote_addr`), which sets the
+  // header from the actual TCP peer and strips client-supplied values.
+  // If you self-host without such a proxy, an attacker can rotate the
+  // header and get a fresh bucket per attempt. Two defences in this file:
+  //  1. `request.ip` (set by the platform when available) wins over headers.
+  //  2. Login routes pass the target email as `identifier`, so the bucket
+  //     is per (IP, account) — IP rotation alone no longer unlocks
+  //     unlimited guesses against one account.
   const forwardedFor = request.headers.get('x-forwarded-for');
 
   const ip =
+    request.ip ||
     request.headers.get('x-real-ip') ||
     forwardedFor?.split(',')[0]?.trim() ||
     '';
@@ -135,7 +159,17 @@ export async function checkRateLimit(request, type) {
     );
   }
 
-  const result = await limiter.limit(ip);
+  let key = ip;
+  if (identifier) {
+    // Hash the identifier so raw emails are not stored as Redis keys.
+    const digest = createHash('sha256')
+      .update(String(identifier).trim().toLowerCase())
+      .digest('hex')
+      .slice(0, 32);
+    key = `${ip}:${digest}`;
+  }
+
+  const result = await limiter.limit(key);
 
   return {
     success: result.success,

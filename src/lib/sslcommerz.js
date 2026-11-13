@@ -3,7 +3,16 @@ import Order from '@/models/Order';
 export function getSslCommerzConfig() {
   const storeId = process.env.SSLCOMMERZ_STORE_ID?.trim();
   const storePassword = process.env.SSLCOMMERZ_STORE_PASSWORD?.trim();
-  const isSandbox = process.env.SSLCOMMERZ_IS_SANDBOX !== 'false';
+  // SECURITY (H6): sandbox mode must be explicit. The old default
+  // (`!== 'false'`) silently used the sandbox gateway whenever the variable
+  // was unset — including in production, where real payments would then
+  // never actually settle. Set SSLCOMMERZ_IS_SANDBOX=true for testing,
+  // false only with live merchant credentials.
+  const sandboxRaw = process.env.SSLCOMMERZ_IS_SANDBOX?.trim();
+  if (sandboxRaw !== 'true' && sandboxRaw !== 'false') {
+    throw new Error('SSLCOMMERZ_IS_SANDBOX must be explicitly set to "true" or "false".');
+  }
+  const isSandbox = sandboxRaw === 'true';
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim()?.replace(/\/$/, '');
 
   if (!storeId || !storePassword) {
@@ -33,13 +42,23 @@ export async function validateSslCommerzPayment(valId) {
     throw new Error('Missing or invalid SSLCOMMERZ validation ID.');
   }
 
-  const url = new URL(config.validationUrl);
-  url.searchParams.set('val_id', valId);
-  url.searchParams.set('store_id', config.storeId);
-  url.searchParams.set('store_passwd', config.storePassword);
-  url.searchParams.set('format', 'json');
+  // SECURITY (H6): credentials go in the POST body, never in the URL.
+  // A GET query string is logged by proxies, the gateway and server logs;
+  // the store password must not appear there.
+  const body = new URLSearchParams({
+    val_id: valId,
+    store_id: config.storeId,
+    store_passwd: config.storePassword,
+    format: 'json',
+  });
 
-  const response = await fetch(url, { method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(15000) });
+  const response = await fetch(config.validationUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
+  });
   if (!response.ok) throw new Error('SSLCOMMERZ validation service returned an error.');
   const result = await response.json();
   if (!['VALID', 'VALIDATED'].includes(String(result.status || '').toUpperCase())) {
@@ -122,19 +141,16 @@ export async function applyValidatedPayment(result) {
   return order;
 }
 
-/** Failed / cancelled payment: only an unpaid (pending) order can become "failed". */
-export async function markPaymentFailed(transactionId, reason = 'failed') {
-  const id = String(transactionId || '');
-  if (!id || id.length > 200) return false;
-
-  const now = new Date();
-  const result = await Order.updateOne(
-    // Only the CURRENT gateway session may fail the order (an old attempt must not cancel a retry).
-    { transactionId: id, paymentStatus: 'pending', paymentMethod: 'sslcommerz' },
-    {
-      $set: { paymentStatus: 'failed' },
-      $push: { statusHistory: { status: `payment_${reason}`, changedAt: now, changedBy: 'sslcommerz' } },
-    }
-  );
-  return result.modifiedCount === 1;
-}
+// NOTE (C1): there used to be a `markPaymentFailed()` here, called from
+// the callback and IPN routes on a bare `tran_id` + `status=FAILED`.
+// That was an unauthenticated order-sabotage hole: `tran_id` is predictable
+// (`ORD<orderId><base36-time>`), so anyone could fail/cancel any pending
+// SSLCommerz order with a forged POST, no val_id needed.
+// Failed/cancelled gateway notifications carry no val_id, so they cannot
+// be server-side verified at all. They are therefore NOT trusted to change
+// order state anymore: the order simply stays `pending` (the customer can
+// retry within the 2-hour payment window in initiate/route.js, and an
+// unpaid order never becomes `confirmed`). Only a `validateSslCommerzPayment`
+// success — verified server-to-server — may mark an order paid.
+// The function was deleted outright so it cannot be re-introduced by
+// accident; do not add an unauthenticated failed-state write back.

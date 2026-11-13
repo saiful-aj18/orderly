@@ -1,10 +1,18 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { applyValidatedPayment, markPaymentFailed, validateSslCommerzPayment } from '@/lib/sslcommerz';
+import { applyValidatedPayment, validateSslCommerzPayment } from '@/lib/sslcommerz';
 
 export const runtime = 'nodejs';
 
 // Server-to-server notification. Safe to receive many times: applyValidatedPayment() is idempotent.
+//
+// SECURITY (C1): failed/cancelled notifications are NOT trusted to change
+// order state. They carry no val_id, so they cannot be verified
+// server-side, and tran_id is predictable — a forged FAILED IPN could
+// otherwise cancel any pending order. Failed IPNs are acknowledged and
+// ignored; the order stays `pending` and the customer can retry within
+// the payment window. Only a validated VALID/VALIDATED notification
+// (verified with SSLCommerz below) may mark an order paid.
 export async function POST(request) {
   try {
     const form = await request.formData();
@@ -13,9 +21,7 @@ export async function POST(request) {
     const tranId = String(form.get('tran_id') || '');
 
     if (['FAILED', 'CANCELLED', 'CANCEL'].includes(status)) {
-      await connectDB();
-      await markPaymentFailed(tranId, status === 'FAILED' ? 'failed' : 'cancelled');
-      return NextResponse.json({ received: true, processed: false });
+      return NextResponse.json({ received: true, processed: false, ignored: 'unverifiable-failure-notification' });
     }
 
     if (status !== 'VALID' && status !== 'VALIDATED') {
